@@ -677,6 +677,16 @@ export const I18N_EN: AdvisoryI18n = {
     }
   ],
   "sbomUi": {
+    "selectReason": "— Select a justification —",
+    "pasteGuide": "Copy rows from Excel (or CSV) and paste them below. Columns: Name, Version, Supplier, Ecosystem, Type. A header row is detected automatically (English or Japanese). Nothing is uploaded.",
+    "copyTemplate": "Copy Excel template",
+    "copyTable": "Copy table as TSV",
+    "copied": "Copied to clipboard",
+    "importedStatements": "Imported {n} VEX statements",
+    "stmtImportSummary": "Paste VEX statements from Excel",
+    "stmtPasteGuide": "Columns: CVE, Component, Version, Status, Justification, Detail. Components are matched by name and version against the list above, so import components first. Status accepts not_affected / affected / under_investigation / fixed (or the Japanese words). Unreadable values are never guessed: status falls back to \"under investigation\" and justification stays empty.",
+    "stmtPastePh": "CVE\tComponent\tVersion\tStatus\tJustification\tDetail",
+    "detailPh": "Detail (optional)",
     "loadedDemo": "Loaded sample demo data",
     "authoring": "Authoring",
     "trySampleData": "Try sample data:",

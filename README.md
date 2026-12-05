@@ -34,7 +34,8 @@ Everything you enter is processed locally in your browser and is never transmitt
   - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
   - Export assessment results in Markdown and JSON formats
 - **SBOM / VEX Authoring**
-  - Bulk copy-paste import for Excel and TSV data, table editing, TSV copy
+  - Bulk copy-paste import for Excel and TSV data (components **and** VEX statements, header row detected in English or Japanese), append or replace, an Excel template to copy, and copy-back of the table as TSV
+  - VEX statements pasted from a spreadsheet (CVE, component, version, status, justification, detail) are matched to components by name and version; unreadable values are never guessed and are reported as warnings
   - Automatic PURL generation
   - **CycloneDX 1.6 JSON** output with SBOM and VEX as separate documents
   - Input checks and 1-click sample demo loading
@@ -161,7 +162,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
   - よくある脆弱性シナリオ（RCE、XSS/フィッシング、LAN限定、ローカル管理者権限等）の即時適用プリセット
   - Markdown および JSON 形式での評価結果出力
 - **SBOM / VEX 作成支援**
-  - Excel/TSV からのコピー＆ペースト一括読み込み、表の編集・TSVコピー
+  - Excel/TSV からのコピー＆ペースト一括読み込み（部品と VEX 判定の両方。見出し行は日英どちらでも自動判別）、追加／上書き、Excel 用ひな形のコピー、表の TSV コピー
+  - 脆弱性管理表（CVE・部品名・バージョン・状態・理由・詳細）の貼り付けで、部品と名前・バージョンで照合して VEX 判定にします。読み取れない値は推測せず、警告で知らせます
   - PURL の自動生成
   - **CycloneDX 1.6 JSON** の SBOM と VEX を、別々の文書で出力
   - 入力チェック、1クリックのデモデータ読み込み

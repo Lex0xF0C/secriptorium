@@ -211,6 +211,39 @@ function detectHeader(cells: string[]): Field[] | null {
   return map.includes('name') && map.includes('version') && hits >= 2 ? map : null
 }
 
+type Lang = 'ja' | 'en'
+
+const PARSE_TEXT = {
+  ja: {
+    tooLong: (n: number) => `入力が長すぎるため、先頭の ${n} 文字だけを読み取りました。`,
+    tooMany: (n: number) => `行数が多いため、先頭の ${n} 行だけを読み取りました。`,
+    noName: (n: number) => `名前が空の行を ${n} 行、読み飛ばしました。`,
+    dup: (n: number) => `名前とバージョンが同じ行を ${n} 行、読み飛ばしました。`,
+    badEco: (n: number) => `エコシステムとして読み取れない値が ${n} 行あり、generic にしました。`,
+    badType: (n: number) => `種別として読み取れない値が ${n} 行あり、library にしました。`,
+    noCve: (n: number) => `CVE 番号が空の行を ${n} 行、読み飛ばしました。`,
+    badCve: (n: number) => `CVE 番号の形式が正しくない行が ${n} 行あります（読み込みはしました。確認してください）。`,
+    noComp: (n: number) => `部品の一覧に見つからない部品の行を ${n} 行、読み飛ばしました（先に部品を読み込んでください）。`,
+    badState: (n: number) => `状態として読み取れない値が ${n} 行あり、「調査中」にしました。`,
+    badJust: (n: number) => `理由として読み取れない値が ${n} 行あり、空にしました。`,
+    tooManyStmt: (n: number) => `判定が多いため、先頭の ${n} 件だけを読み取りました。`,
+  },
+  en: {
+    tooLong: (n: number) => `The input is too long; only the first ${n} characters were read.`,
+    tooMany: (n: number) => `Too many rows; only the first ${n} rows were read.`,
+    noName: (n: number) => `Skipped ${n} row(s) with an empty name.`,
+    dup: (n: number) => `Skipped ${n} row(s) with the same name and version.`,
+    badEco: (n: number) => `${n} row(s) had an ecosystem that could not be read; set to generic.`,
+    badType: (n: number) => `${n} row(s) had a type that could not be read; set to library.`,
+    noCve: (n: number) => `Skipped ${n} row(s) with an empty CVE ID.`,
+    badCve: (n: number) => `${n} row(s) have a malformed CVE ID (imported anyway; please check).`,
+    noComp: (n: number) => `Skipped ${n} row(s) whose component is not in the component list (import components first).`,
+    badState: (n: number) => `${n} row(s) had a status that could not be read; set to "under investigation".`,
+    badJust: (n: number) => `${n} row(s) had a justification that could not be read; left empty.`,
+    tooManyStmt: (n: number) => `Too many statements; only the first ${n} were read.`,
+  },
+} as const
+
 export interface ParseResult {
   components: SbomComponent[]
   warnings: string[]
@@ -221,12 +254,13 @@ export interface ParseResult {
  * 列の順は「名前、バージョン、サプライヤー、エコシステム、種別」（後ろの列は省略可）。
  * 1行目が見出し（日本語・英語）なら、見出しの並びに従う。タブ区切りがなければ、カンマ区切りとして読む。
  */
-export function parseComponents(raw: string): ParseResult {
+export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
+  const X = PARSE_TEXT[lang]
   const warnings: string[] = []
   let text = raw
   if (text.length > LIMITS.maxChars) {
     text = text.slice(0, LIMITS.maxChars)
-    warnings.push(`入力が長すぎるため、先頭の ${LIMITS.maxChars} 文字だけを読み取りました。`)
+    warnings.push(X.tooLong(LIMITS.maxChars))
   }
   const delim = text.includes('\t') ? '\t' : ','
   const rows = parseDelimited(text, delim)
@@ -248,7 +282,7 @@ export function parseComponents(raw: string): ParseResult {
   let badEco = 0, badType = 0, dup = 0, noName = 0
   for (const r of rows) {
     if (components.length >= LIMITS.maxRows) {
-      warnings.push(`行数が多いため、先頭の ${LIMITS.maxRows} 行だけを読み取りました。`)
+      warnings.push(X.tooMany(LIMITS.maxRows))
       break
     }
     const name = col(r, 'name')
@@ -265,10 +299,10 @@ export function parseComponents(raw: string): ParseResult {
     if (typ && type === 'library' && typ !== 'library') badType++
     components.push(newComponent({ name, version, supplier: col(r, 'supplier'), ecosystem, type }))
   }
-  if (noName) warnings.push(`名前が空の行を ${noName} 行、読み飛ばしました。`)
-  if (dup) warnings.push(`名前とバージョンが同じ行を ${dup} 行、読み飛ばしました。`)
-  if (badEco) warnings.push(`エコシステムとして読み取れない値が ${badEco} 行あり、generic にしました。`)
-  if (badType) warnings.push(`種別として読み取れない値が ${badType} 行あり、library にしました。`)
+  if (noName) warnings.push(X.noName(noName))
+  if (dup) warnings.push(X.dup(dup))
+  if (badEco) warnings.push(X.badEco(badEco))
+  if (badType) warnings.push(X.badType(badType))
   return { components, warnings }
 }
 
@@ -280,8 +314,8 @@ function tsvCell(s: string): string {
  * 部品の一覧を、Excel に貼り付けられる TSV にする（1行目は見出し）。
  * 次回、そのまま貼り戻せる。JSON の読み込みを設けない代わりの、保存の手段。
  */
-export function toTsv(components: SbomComponent[]): string {
-  const head = ['名前', 'バージョン', 'サプライヤー', 'エコシステム', '種別']
+export function toTsv(components: SbomComponent[], lang: Lang = 'ja'): string {
+  const head = lang === 'en' ? ['Name', 'Version', 'Supplier', 'Ecosystem', 'Type'] : ['名前', 'バージョン', 'サプライヤー', 'エコシステム', '種別']
   const rows = components.map((c) => [c.name, c.version, c.supplier, c.ecosystem, c.type])
   return [head, ...rows].map((r) => r.map(tsvCell).join('\t')).join('\n') + '\n'
 }
@@ -533,10 +567,114 @@ export function demoSbomForm(): SbomForm {
 export const defaultForm = emptySbomForm
 export const loadDemoForm = demoSbomForm
 
-export function parseTsvComponents(raw: string): SbomComponent[] {
-  return parseComponents(raw).components
+export function parseTsvComponents(raw: string, lang: Lang = 'ja'): SbomComponent[] {
+  return parseComponents(raw, lang).components
 }
 
-export function parseTsvStatements(_raw: string): VexStatement[] {
-  return []
+// ---- VEX 判定の貼り付け（Excel の脆弱性管理表から） ---------------------
+
+type StmtField = 'cve' | 'component' | 'version' | 'state' | 'justification' | 'detail'
+const STMT_HEADERS: Record<StmtField, string[]> = {
+  cve: ['cve', 'cve id', 'cve-id', 'cve番号', 'cve 番号', '脆弱性', '管理番号'],
+  component: ['component', 'component name', 'name', 'product', '部品', '部品名', '名前', '名称', '製品', 'コンポーネント', 'コンポーネント名'],
+  version: ['version', 'ver', 'バージョン'],
+  state: ['state', 'status', 'impact', 'vex status', '状態', '判定', '影響', '対応状況', 'ステータス'],
+  justification: ['justification', 'reason', '理由', '根拠'],
+  detail: ['detail', 'details', 'comment', 'comments', 'note', 'notes', '詳細', 'コメント', '備考', 'メモ'],
+}
+const STMT_DEFAULT_ORDER: StmtField[] = ['cve', 'component', 'version', 'state', 'justification', 'detail']
+
+const STATE_WORDS: Record<string, VexState> = {
+  not_affected: 'not_affected', 'not affected': 'not_affected', 'not-affected': 'not_affected', known_not_affected: 'not_affected', '影響なし': 'not_affected', '影響無し': 'not_affected', '該当なし': 'not_affected',
+  affected: 'affected', exploitable: 'affected', known_affected: 'affected', '影響あり': 'affected', '影響有り': 'affected', '該当': 'affected',
+  under_investigation: 'under_investigation', 'under investigation': 'under_investigation', in_triage: 'under_investigation', investigating: 'under_investigation', '調査中': 'under_investigation', '確認中': 'under_investigation',
+  fixed: 'fixed', resolved: 'fixed', '修正済み': 'fixed', '修正済': 'fixed', '対応済み': 'fixed', '対応済': 'fixed',
+}
+
+export interface StatementParseResult {
+  statements: VexStatement[]
+  warnings: string[]
+}
+
+/**
+ * Excel の脆弱性管理表（CVE・部品名・バージョン・状態・理由・詳細）を、VEX の判定にする。
+ * 部品は、すでに読み込んである部品の一覧から、名前とバージョン（大文字小文字を区別しない）で探す。見つからない行は読み飛ばし、警告にする。
+ * 状態・理由が読み取れない値は、勝手に補わず、状態は「調査中」、理由は空にする。
+ */
+export function parseStatements(raw: string, components: SbomComponent[], lang: Lang = 'ja'): StatementParseResult {
+  const X = PARSE_TEXT[lang]
+  const warnings: string[] = []
+  let text = raw
+  if (text.length > LIMITS.maxChars) { text = text.slice(0, LIMITS.maxChars); warnings.push(X.tooLong(LIMITS.maxChars)) }
+  const delim = text.includes('\t') ? '\t' : ','
+  const rows = parseDelimited(text, delim).map((r) => r.map(clean)).filter((r) => r.some((c) => c !== '') && !r[0].startsWith('#'))
+
+  let order: StmtField[] = STMT_DEFAULT_ORDER
+  if (rows.length) {
+    const map: StmtField[] = []
+    let hits = 0
+    for (const c of rows[0]) {
+      const key = c.normalize('NFKC').toLowerCase()
+      const f = (Object.keys(STMT_HEADERS) as StmtField[]).find((k) => STMT_HEADERS[k].includes(key))
+      if (f) hits++
+      map.push(f ?? ('' as StmtField))
+    }
+    if (map.includes('cve') && map.includes('component') && hits >= 2) { order = map; rows.shift() }
+  }
+  const col = (r: string[], f: StmtField) => { const i = order.indexOf(f); return i >= 0 ? (r[i] ?? '') : '' }
+  const findComp = (name: string, version: string) => {
+    const n = name.normalize('NFKC').toLowerCase(); const v = norm(version).toLowerCase()
+    const cands = components.filter((c) => c.name.normalize('NFKC').toLowerCase() === n)
+    return cands.find((c) => c.version.normalize('NFKC').toLowerCase() === v) ?? (!v && cands.length === 1 ? cands[0] : undefined)
+  }
+
+  const statements: VexStatement[] = []
+  let noCve = 0, badCve = 0, noComp = 0, badState = 0, badJust = 0
+  for (const r of rows) {
+    if (statements.length >= LIMITS.maxStatements) { warnings.push(X.tooManyStmt(LIMITS.maxStatements)); break }
+    const cve = norm(col(r, 'cve')).toUpperCase()
+    if (!cve) { noCve++; continue }
+    const comp = findComp(col(r, 'component'), col(r, 'version'))
+    if (!comp) { noComp++; continue }
+    if (!CVE_RE.test(cve)) badCve++
+    const rawState = norm(col(r, 'state')).toLowerCase()
+    let state: VexState = STATE_WORDS[rawState] ?? 'under_investigation'
+    if (rawState && !(rawState in STATE_WORDS)) badState++
+    if (!rawState) state = 'under_investigation'
+    const rawJust = norm(col(r, 'justification')).toLowerCase()
+    let justification: Justification | '' = ''
+    if (rawJust) {
+      if ((JUSTIFICATIONS as readonly string[]).includes(rawJust)) justification = rawJust as Justification
+      else badJust++
+    }
+    if (state !== 'not_affected') justification = ''
+    statements.push(newStatement({ cve, componentId: comp.id, state, justification, detail: clean(col(r, 'detail')) }))
+  }
+  if (noCve) warnings.push(X.noCve(noCve))
+  if (badCve) warnings.push(X.badCve(badCve))
+  if (noComp) warnings.push(X.noComp(noComp))
+  if (badState) warnings.push(X.badState(badState))
+  if (badJust) warnings.push(X.badJust(badJust))
+  return { statements, warnings }
+}
+
+export function parseTsvStatements(raw: string, components: SbomComponent[] = [], lang: Lang = 'ja'): VexStatement[] {
+  return parseStatements(raw, components, lang).statements
+}
+
+/** Excel に貼り付けて使える、見出しと例つきのひな形（TSV）。 */
+export function componentsTemplateTsv(lang: Lang = 'ja'): string {
+  return toTsv(
+    [newComponent({ name: 'openssl', version: '3.0.13', supplier: 'OpenSSL Project', ecosystem: 'generic', type: 'library' }), newComponent({ name: 'express', version: '4.18.2', supplier: 'OpenJS Foundation', ecosystem: 'npm', type: 'framework' })],
+    lang,
+  )
+}
+
+export function statementsTemplateTsv(lang: Lang = 'ja'): string {
+  const head = lang === 'en' ? ['CVE', 'Component', 'Version', 'Status', 'Justification', 'Detail'] : ['CVE', '部品名', 'バージョン', '状態', '理由', '詳細']
+  const rows = [
+    ['CVE-2024-0001', 'openssl', '3.0.13', 'not_affected', 'code_not_reachable', ''],
+    ['CVE-2024-0002', 'express', '4.18.2', 'under_investigation', '', ''],
+  ]
+  return [head, ...rows].map((r) => r.join('\t')).join('\n') + '\n'
 }

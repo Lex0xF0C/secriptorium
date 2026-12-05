@@ -781,6 +781,16 @@ export const I18N_JA: AdvisoryI18n = {
     }
   ],
   "sbomUi": {
+    "selectReason": "― 理由を選択 ―",
+    "pasteGuide": "Excel（または CSV）の行をコピーして、下に貼り付けてください。列は「名前、バージョン、サプライヤー、エコシステム、種別」です。見出し行は自動で判別します（英語・日本語）。外部へは送信されません。",
+    "copyTemplate": "Excel 用ひな形をコピー",
+    "copyTable": "表を TSV でコピー",
+    "copied": "クリップボードにコピーしました",
+    "importedStatements": "{n} 件の VEX 判定を取り込みました",
+    "stmtImportSummary": "Excel から VEX 判定を貼り付け",
+    "stmtPasteGuide": "列は「CVE、部品名、バージョン、状態、理由、詳細」です。部品は上の一覧と名前・バージョンで照合するので、先に部品を取り込んでください。状態は not_affected / affected / under_investigation / fixed（または日本語）を読み取れます。読み取れない値は推測せず、状態は「調査中」、理由は空にします。",
+    "stmtPastePh": "CVE\t部品名\tバージョン\t状態\t理由\t詳細",
+    "detailPh": "詳細（任意）",
     "loadedDemo": "デモ用サンプルデータを読み込みました",
     "authoring": "作成",
     "trySampleData": "サンプルデータを読み込んで試す:",

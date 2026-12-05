@@ -117,3 +117,31 @@ describe('辞書の規約', () => {
     expect(hits).toEqual([])
   })
 })
+
+import { parseComponents, parseStatements, toTsv } from '../src/lib/sbom'
+
+describe('Excel からの取り込み', () => {
+  const comps = parseComponents('Name\tVersion\tSupplier\nopenssl\t3.0.13\tOpenSSL\nexpress\t4.18.2\tOpenJS', 'en').components
+  it('部品: 見出し行を読み、往復できる', () => {
+    expect(comps.map(c => c.name)).toEqual(['openssl', 'express'])
+    expect(parseComponents(toTsv(comps, 'en'), 'en').components.map(c => c.version)).toEqual(['3.0.13', '4.18.2'])
+  })
+  it('部品: 日本語の見出しでも読める', () => {
+    expect(parseComponents('部品名\tバージョン\nfoo\t1.0', 'ja').components[0].name).toBe('foo')
+  })
+  it('VEX判定: 状態・理由を読み、読めない値は推測しない', () => {
+    const raw = 'CVE\tComponent\tVersion\tStatus\tJustification\n' +
+      'cve-2024-0001\topenssl\t3.0.13\t影響なし\tcode_not_reachable\n' +
+      'CVE-2024-0002\texpress\t4.18.2\tmaybe\t\n' +
+      'CVE-2024-0003\tunknown\t1\taffected\t'
+    const r = parseStatements(raw, comps, 'en')
+    expect(r.statements).toHaveLength(2)
+    expect(r.statements[0]).toMatchObject({ cve: 'CVE-2024-0001', state: 'not_affected', justification: 'code_not_reachable' })
+    expect(r.statements[1].state).toBe('under_investigation')
+    expect(r.warnings.length).toBe(2)
+  })
+  it('VEX判定: 理由は not_affected 以外では空', () => {
+    const r = parseStatements('CVE-2024-0001\topenssl\t3.0.13\taffected\tcode_not_present', comps, 'en')
+    expect(r.statements[0].justification).toBe('')
+  })
+})
