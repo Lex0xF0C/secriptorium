@@ -128,27 +128,50 @@ function parseCwe(s: string): { id: string; name: string } | null {
 }
 
 /** CSAF として足りない項目の名前を返す（空なら、必須項目はそろっている）。 */
-// TODO(P1): lang は受け取るが未使用（CSAF出力・警告の英語対応は未実装）
-export function csafWarnings(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja'): string[] {
+type Lang = 'ja' | 'en'
+
+// CSAF 出力と警告に使う文言（言語別）
+const CSAF_TEXT = {
+  ja: {
+    title: 'タイトル', trackingId: '管理番号（tracking.id）', pubName: '発行者名',
+    pubUrl: '発行者のURL（https:// で始まる）', published: '公開日',
+    product: '影響を受ける製品とバージョン', cve: 'CVE番号（CVE-YYYY-NNNN の形式）',
+    cwe: 'CWE（CWE-79 のような形式で始める）',
+    cvss40: 'CVSS v3.0/3.1 ベクター（CVSS 4.0 は CSAF 2.0 では使えません）', cvss: 'CVSS v3.0/3.1 ベクター',
+    noteDesc: '脆弱性の説明', noteImpact: '脆弱性がもたらす脅威', noteSummary: '概要', noteContact: '連絡先',
+  },
+  en: {
+    title: 'Title', trackingId: 'Advisory ID (tracking.id)', pubName: 'Publisher name',
+    pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date',
+    product: 'Affected product and version', cve: 'CVE ID (format: CVE-YYYY-NNNN)',
+    cwe: 'CWE (start with a form like CWE-79)',
+    cvss40: 'CVSS v3.0/3.1 vector (CVSS 4.0 cannot be used in CSAF 2.0)', cvss: 'CVSS v3.0/3.1 vector',
+    noteDesc: 'Vulnerability description', noteImpact: 'Impact of the vulnerability', noteSummary: 'Summary', noteContact: 'Contact',
+  },
+} as const
+
+export function csafWarnings(f: AdvisoryForm, lang: Lang = 'ja'): string[] {
+  const X = CSAF_TEXT[lang]
   const w: string[] = []
   const cves = cveList(f.cve)
-  if (!T(f.title)) w.push('タイトル')
-  if (!T(f.advisoryId)) w.push('管理番号（tracking.id）')
-  if (!T(f.publisherName)) w.push('発行者名')
-  if (!/^https?:\/\//.test(T(f.publisherNamespace))) w.push('発行者のURL（https:// で始まる）')
-  if (!T(f.published)) w.push('公開日')
-  if (!f.products.some((p) => T(p.name) && T(p.version))) w.push('影響を受ける製品とバージョン')
-  if (cves.length === 0 || !cves.every(cveOk)) w.push('CVE番号（CVE-YYYY-NNNN の形式）')
-  if (!parseCwe(f.cwe)) w.push('CWE（CWE-79 のような形式で始める）')
+  if (!T(f.title)) w.push(X.title)
+  if (!T(f.advisoryId)) w.push(X.trackingId)
+  if (!T(f.publisherName)) w.push(X.pubName)
+  if (!/^https?:\/\//.test(T(f.publisherNamespace))) w.push(X.pubUrl)
+  if (!T(f.published)) w.push(X.published)
+  if (!f.products.some((p) => T(p.name) && T(p.version))) w.push(X.product)
+  if (cves.length === 0 || !cves.every(cveOk)) w.push(X.cve)
+  if (!parseCwe(f.cwe)) w.push(X.cwe)
   if (!cvssSummary(f.cvssVector)) {
     w.push(T(f.cvssVector).startsWith('CVSS:4.0')
       ? 'CVSS v3.0/3.1 ベクター（CVSS 4.0 は CSAF 2.0 では使えません）'
-      : 'CVSS v3.0/3.1 ベクター')
+      : X.cvss)
   }
   return w
 }
 
-export function buildCsaf(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja') {
+export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
+  const X = CSAF_TEXT[lang]
   const products = f.products.filter((p) => T(p.name) || T(p.version))
   const ids = products.map((_, i) => `CSAFPID-${String(i + 1).padStart(4, '0')}`)
   const vendor = T(f.publisherName)
@@ -161,8 +184,8 @@ export function buildCsaf(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja') {
     .map((url) => ({ url, summary: url, category: 'external' }))
 
   const notes = []
-  if (T(f.description)) notes.push({ category: 'description', title: '脆弱性の説明', text: T(f.description) })
-  if (T(f.impact)) notes.push({ category: 'details', title: '脆弱性がもたらす脅威', text: T(f.impact) })
+  if (T(f.description)) notes.push({ category: 'description', title: X.noteDesc, text: T(f.description) })
+  if (T(f.impact)) notes.push({ category: 'details', title: X.noteImpact, text: T(f.impact) })
 
   const remediations = []
   if (T(f.fix)) remediations.push({ category: 'vendor_fix', details: T(f.fix), product_ids: ids.length ? ids : undefined })
@@ -190,15 +213,15 @@ export function buildCsaf(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja') {
   const cves = cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase())
 
   const docNotes = []
-  if (T(f.summary)) docNotes.push({ category: 'summary', title: '概要', text: T(f.summary) })
-  if (T(f.contact)) docNotes.push({ category: 'other', title: '連絡先', text: T(f.contact) })
+  if (T(f.summary)) docNotes.push({ category: 'summary', title: X.noteSummary, text: T(f.summary) })
+  if (T(f.contact)) docNotes.push({ category: 'other', title: X.noteContact, text: T(f.contact) })
 
   // undefined の項目は JSON.stringify で自動的に省かれます
   return {
     document: {
       category: 'csaf_security_advisory',
       csaf_version: '2.0',
-      lang: 'ja',
+      lang,
       title: oneLine(f.title),
       publisher: { category: 'vendor', name: vendor, namespace: T(f.publisherNamespace) },
       tracking: {

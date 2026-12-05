@@ -57,3 +57,22 @@ describe('i18n ja/en のキー整合', () => {
     })
   }
 })
+
+import { csafWarnings, buildCsaf, emptyForm } from '../src/lib/advisory'
+import { vexWarnings, buildCsafVex, emptyVexForm } from '../src/lib/vex'
+
+describe('CSAF / VEX の言語切替', () => {
+  it('アドバイザリ: 警告と document.lang が言語に従う', () => {
+    const f = emptyForm()
+    expect(csafWarnings(f, 'ja')).toContain('発行者名')
+    expect(csafWarnings(f, 'en')).toContain('Publisher name')
+    expect(buildCsaf(f, 'en').document.lang).toBe('en')
+    expect(buildCsaf(f).document.lang).toBe('ja')
+  })
+  it('VEX: 警告と document.lang が言語に従う', () => {
+    const f = emptyVexForm()
+    expect(vexWarnings(f, 'en')).toContain('Publisher name')
+    expect(vexWarnings(f, 'ja')).toContain('発行者名')
+    expect(buildCsafVex(f, 'en').document.lang).toBe('en')
+  })
+})

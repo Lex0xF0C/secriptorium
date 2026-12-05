@@ -61,18 +61,29 @@ export const defaultVexForm = emptyVexForm
 const T = (s: unknown) => (typeof s === 'string' ? s.trim() : String(s || '').trim())
 const lines = (s: string) => T(s).split('\n').map(T).filter(Boolean)
 
-// TODO(P1): _lang は受け取るが未使用（英語対応は未実装）
-export function vexWarnings(f: VexForm, _lang: 'ja' | 'en' = 'ja'): string[] {
+const VEX_TEXT = {
+  ja: {
+    cve: '対象CVE番号（CVE-YYYY-NNNN 形式）', trackingId: '管理番号（tracking.id）', pubName: '発行者名',
+    pubUrl: '発行者のURL（https:// で始まる）', published: '公開日', product: '対象製品とバージョン', summary: '概要',
+  },
+  en: {
+    cve: 'Target CVE ID (format: CVE-YYYY-NNNN)', trackingId: 'Advisory ID (tracking.id)', pubName: 'Publisher name',
+    pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date', product: 'Target product and version', summary: 'Summary',
+  },
+} as const
+
+export function vexWarnings(f: VexForm, lang: 'ja' | 'en' = 'ja'): string[] {
+  const X = VEX_TEXT[lang]
   const w: string[] = []
   const cves = cveList(f.cve)
 
-  if (cves.length === 0 || !cves.every(cveOk)) w.push('対象CVE番号（CVE-YYYY-NNNN 形式）')
+  if (cves.length === 0 || !cves.every(cveOk)) w.push(X.cve)
   const docId = f.advisoryId || f.documentId || ''
-  if (!T(docId)) w.push('管理番号（tracking.id）')
-  if (!T(f.publisherName)) w.push('発行者名')
-  if (!/^https?:\/\//.test(T(f.publisherNamespace))) w.push('発行者のURL（https:// で始まる）')
-  if (!T(f.published)) w.push('公開日')
-  if (!f.products.some((p) => T(p.name) && T(p.version))) w.push('対象製品とバージョン')
+  if (!T(docId)) w.push(X.trackingId)
+  if (!T(f.publisherName)) w.push(X.pubName)
+  if (!/^https?:\/\//.test(T(f.publisherNamespace))) w.push(X.pubUrl)
+  if (!T(f.published)) w.push(X.published)
+  if (!f.products.some((p) => T(p.name) && T(p.version))) w.push(X.product)
 
   return w
 }
@@ -171,7 +182,8 @@ export function toVexTsv(products: VexProduct[]): string {
 }
 
 /** CSAF 2.0 VEX (csaf_vex) JSON の生成 */
-export function buildCsafVex(f: VexForm, _lang: 'ja' | 'en' = 'ja') {
+export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
+  const X = VEX_TEXT[lang]
   const validProducts = f.products.filter((p) => T(p.name) || T(p.version))
   const date = T(f.published) ? `${T(f.published)}T00:00:00Z` : ''
   const vendor = T(f.publisherName) || 'Vendor'
@@ -263,7 +275,7 @@ export function buildCsafVex(f: VexForm, _lang: 'ja' | 'en' = 'ja') {
     document: {
       category: 'csaf_vex',
       csaf_version: '2.0',
-      lang: 'ja',
+      lang,
       title: `VEX Statement for ${cves.join(', ') || 'CVE'}`,
       publisher: { category: 'vendor', name: vendor, namespace: T(f.publisherNamespace) },
       tracking: {
@@ -274,7 +286,7 @@ export function buildCsafVex(f: VexForm, _lang: 'ja' | 'en' = 'ja') {
         current_release_date: date,
         revision_history: [{ date, number: '1', summary: 'Initial VEX release' }]
       },
-      notes: T(f.summary) ? [{ category: 'summary', title: '概要', text: T(f.summary) }] : undefined
+      notes: T(f.summary) ? [{ category: 'summary', title: X.summary, text: T(f.summary) }] : undefined
     },
     
     // ★3. 重複が解消されたスマートなプロダクトツリーを出力
