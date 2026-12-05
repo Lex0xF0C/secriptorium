@@ -61,7 +61,7 @@ AI agents modifying this repository **MUST** follow the rules below.
 ## 7. Instructions for AI Code Modifications
 
 - Be surgical; preserve responsive layout (`@media (max-width: 860px)`) and dark mode.
-- Japanese is the primary language, with English supported. Put user-facing text in `src/lib/i18n-ja.ts` and `i18n-en.ts` together (a `"text|hint"` string is shown as a label plus a hint); do not add new inline `lang === 'en' ? … : …` strings. Generators in `src/lib/` accept a `lang` argument, but several ignore it yet (TODO: CSAF, VEX, CVD process, GNA).
+- Japanese is the primary language, with English supported. Put user-facing text in `src/lib/i18n-ja.ts` and `i18n-en.ts` together (a `"text|hint"` string is shown as a label plus a hint); do not add new inline `lang === 'en' ? … : …` strings. Generators in `src/lib/` accept a `lang` argument, but `gna.ts` still ignores it (GNA mode is disabled).
 - **Tests:** CI runs `npm test`. When changing `src/lib/` (CVSS, PURL, generators) or the i18n dictionaries, add or update tests in `tests/`.
 - **Type check is required:** CI fails on `npm run typecheck` errors. Do not hide type errors with `any` or casts.
 - Component `tabs` passed to `OutputPanel` must be `OutputTab[]` (`id`, `label`, `content`, `ext`, `mime`); do not use other key names.
