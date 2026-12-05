@@ -14,7 +14,7 @@
 
 ## 日本語
 
-脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.0 (JSON) の出力タブがありますが、発行者名・発行者URLの入力欄が未実装のため、現状は警告つきの試験的な出力です。
+脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.0 (JSON) の出力タブ（試験的・警告つき）があります。
 
 入力内容はこのブラウザの中だけで処理され、外部へ送信されません。サーバーもデータベースもありません。
 
@@ -26,7 +26,7 @@
   - 定型文プリセットのワンタップ挿入（概要、バージョン確認、説明、脅威、対策、回避策、謝辞、連絡先）
   - CWE の選択（選ぶと、説明と脅威の定型文を自動挿入）。候補にない CWE の直接入力と、「CWEを判断できない」場合の自由記述にも対応
   - CVSS の項目選択（各項目に説明つき）から、基本スコアを自動入力
-  - **Markdown**（WEB掲載用）のリアルタイム出力。CSAF 2.0 (JSON) の試験的な出力タブ（発行者名・発行者URLの入力欄は未実装のため、警告が出ます）
+  - **Markdown**（WEB掲載用）のリアルタイム出力。CSAF 2.0 (JSON) の試験的な出力タブ（発行者名・発行者URLの入力欄つき。不足項目は警告）
 - **CVSS v3.x グラフィカル計算機**
   - CVSS v3.0 / v3.1 の基本スコアと深刻度を自動計算（ベクター貼り付け、または項目ごとの説明つきグラフィカル選択）
   - よくある脆弱性シナリオ（RCE、XSS/フィッシング、LAN限定、ローカル管理者権限等）の即時適用プリセット
@@ -47,7 +47,7 @@
 
 ### 今後の予定
 
-- アドバイザリモードの CSAF 2.0（JSON）出力の仕上げ（発行者名・発行者のURLの入力欄の追加、英語出力への対応）
+- アドバイザリモードの CSAF 2.0（JSON）出力の仕上げ（英語出力への対応、検証の強化）
 - CSAF 2.0 / CycloneDX バリデーション機能の更なる強化
 - SBOM / VEX の拡充（ライセンス、ハッシュ、依存関係グラフの視覚化など）
 - 国際化（日英表示切り替え）の仕上げ。切り替え自体は実装済みですが、画面コードに日英の文言が一部残っており、CSAF・VEX・CVDプロセスなどの出力文は未対応で日本語のままです（辞書は `src/lib/i18n-ja.ts` / `i18n-en.ts`）
@@ -65,7 +65,7 @@
 
 **CSAF 2.0 (JSON)**
 
-- CSAF 2.0 の JSON は、VEX モードと、アドバイザリモード（試験的。発行者の入力欄は未実装）から出力します。出力内容が厳密に規格へ適合しているかは、**公式の検証ツール（Secvisogram 等）で必ず最終確認を行ってください。**
+- CSAF 2.0 の JSON は、VEX モードと、アドバイザリモード（試験的）から出力します。出力内容が厳密に規格へ適合しているかは、**公式の検証ツール（Secvisogram 等）で必ず最終確認を行ってください。**
 
 **CVSS**
 
@@ -94,6 +94,8 @@ CVSS は FIRST.Org, Inc. が所有・管理する規格です（条件のもと�
 ### 開発とデプロイ
 
 Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Pages へのデプロイは GitHub Actions が自動で行います（`.github/workflows/deploy.yml`）。
+
+開発者向け: `npm run typecheck`（型チェック）と `npm test`（vitest）は、push のたびに Actions で実行されます。
 
 1. リポジトリの Settings → Pages で、Source を「GitHub Actions」に設定します。
 2. `main` ブランチに push すると、自動でビルドとデプロイが実行されます。
@@ -140,7 +142,7 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 
 ## English
 
-A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.0 (JSON) output tab, but the publisher name / URL inputs are not implemented yet, so it always shows warnings.
+A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.0 (JSON) output tab with warnings for missing items.
 
 Everything you enter is processed locally in your browser and is never transmitted to any external server. There is no backend and no database.
 
@@ -152,7 +154,7 @@ Everything you enter is processed locally in your browser and is never transmitt
   - One-click presets for standard phrasing across the major sections
   - CWE selection (choosing one fills in description and threat templates), plus direct input for CWEs not in the list and free text when the CWE cannot be determined
   - CVSS metric picker (with explanations) that fills in the base score automatically
-  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.0 (JSON) tab (publisher name / URL inputs are not implemented yet, so warnings are shown)
+  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.0 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
 - **Graphical CVSS v3.x Calculator**
   - Base score and severity calculations for CVSS v3.0 / v3.1
   - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
@@ -173,7 +175,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 ### Planned Enhancements
 
-- Finish CSAF 2.0 (JSON) output in advisory mode (publisher name / URL inputs, English output)
+- Finish CSAF 2.0 (JSON) output in advisory mode (English output, stronger validation)
 - Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
 - Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
 - Finish multi-language (EN/JA) support. Switching works, but some text is still inline in screens, and generated output for CSAF, VEX and the CVD process is still Japanese only (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
@@ -191,7 +193,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 **CSAF 2.0 (JSON)**
 
-- CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode (its publisher inputs are not implemented yet). **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
+- CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
 
 **CVSS**
 

@@ -1,6 +1,6 @@
 # AGENTS.md - AI Development Guidelines
 
-This repository hosts **Secriptorium**, a browser-based, client-side tool that helps people publish and submit vulnerability information. Modes: security advisory authoring (Markdown), a CVSS v3.x calculator, SBOM / VEX authoring (CycloneDX JSON), CSAF 2.0 VEX authoring, `security.txt` (RFC 9116) generation, and CVD policy authoring. Further modes: CVD process tracking, Secure-by-Design evidence (SbD), a CRA guide panel, and GNA / BCP-06 support (**disabled in `App.vue` on purpose until quality is sufficient; do not enable without the maintainer's approval**). The advisory mode has an experimental CSAF 2.0 tab, but its publisher name / namespace inputs are not implemented yet.
+This repository hosts **Secriptorium**, a browser-based, client-side tool that helps people publish and submit vulnerability information. Modes: security advisory authoring (Markdown), a CVSS v3.x calculator, SBOM / VEX authoring (CycloneDX JSON), CSAF 2.0 VEX authoring, `security.txt` (RFC 9116) generation, and CVD policy authoring. Further modes: CVD process tracking, Secure-by-Design evidence (SbD), a CRA guide panel, and GNA / BCP-06 support (**disabled in `App.vue` on purpose until quality is sufficient; do not enable without the maintainer's approval**). The advisory mode has an experimental CSAF 2.0 tab.
 
 AI agents modifying this repository **MUST** follow the rules below.
 
@@ -17,7 +17,7 @@ AI agents modifying this repository **MUST** follow the rules below.
 
 - **Client-side only:** all input and processing stay in the user's browser. Never send data to any server. No `fetch`/XHR/WebSocket to external hosts.
 - **Static hosting:** deployed to GitHub Pages. No backend, no database. No persistent storage (`localStorage` etc.) unless explicitly requested.
-- **Minimal dependencies:** runtime dependency is `vue` only. Build tooling: `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `@types/node`. Do not add other packages (UI kits, markdown renderers, state libraries, etc.) without explicit approval.
+- **Minimal dependencies:** runtime dependency is `vue` only. Build tooling: `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `@types/node`; tests: `vitest` (`npm test`, files in `tests/`; the maintainer approved adding it). Do not add other packages (UI kits, markdown renderers, state libraries, etc.) without explicit approval.
 - **No JSON/file import** features that parse user-supplied files, unless explicitly requested (and then with strict validation).
 
 ## 3. Strict Security Rules
@@ -42,7 +42,7 @@ AI agents modifying this repository **MUST** follow the rules below.
 - The title is single-line (`oneLine()`); table cells go through `esc()` (escapes `|`, line breaks to spaces).
 - The on-screen preview is plain text (`<pre>{{ }}</pre>`); never render generated Markdown/JSON as HTML.
 - **CVSS:** `src/lib/cvss.ts` computes the v3.0 / v3.1 base score from the vector (only the rounding function differs between the two). Do not alter the formulas without explicit instruction. After any change, verify known vectors for both versions (`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = 9.8; `S:C` with all High = 10.0; all `N` impacts = 0). CVSS 4.0 is intentionally unsupported until CSAF supports it; if added, vendor the official calculator logic (BSD-2-Clause) with its notice in `THIRD_PARTY_NOTICES.md`, and show attribution (CVSS is owned by FIRST and used by permission).
-- **CSAF 2.0 (advisory mode, in progress):** the CSAF tab exists, but the publisher name / namespace (URL) input fields are still missing (TODO). The output is best-effort. `scores[].cvss_v3` is emitted only for v3.0/v3.1 vectors (with the matching `version`); a CVSS 4.0 vector is never put into CSAF 2.0. Required-but-missing items are surfaced via `csafWarnings()`. Never claim full conformance; the README tells users to validate with an official validator.
+- **CSAF 2.0 (advisory mode, in progress):** the CSAF tab has publisher name / namespace (URL) inputs; the output is best-effort. `scores[].cvss_v3` is emitted only for v3.0/v3.1 vectors (with the matching `version`); a CVSS 4.0 vector is never put into CSAF 2.0. Required-but-missing items are surfaced via `csafWarnings()`. Never claim full conformance; the README tells users to validate with an official validator.
 
 - **CSAF 2.0 VEX:** `src/lib/vex.ts` (screen: `VexMode.vue`) is the main CSAF 2.0 emitter (advisory mode has an experimental tab). Pasted TSV is untrusted input (plain text only, capped sizes). Output is best-effort; required-but-missing items are surfaced via `vexWarnings()`.
 - **security.txt / CVD policy:** these are template-based text generators (`security-txt.ts`, `cvd-policy.ts`). security.txt follows RFC 9116 (`Contact` and `Expires` are the required fields).
@@ -62,6 +62,7 @@ AI agents modifying this repository **MUST** follow the rules below.
 
 - Be surgical; preserve responsive layout (`@media (max-width: 860px)`) and dark mode.
 - Japanese is the primary language, with English supported. Put user-facing text in `src/lib/i18n-ja.ts` and `i18n-en.ts` together (a `"text|hint"` string is shown as a label plus a hint); do not add new inline `lang === 'en' ? … : …` strings. Generators in `src/lib/` accept a `lang` argument, but several ignore it yet (TODO: CSAF, VEX, CVD process, GNA).
+- **Tests:** CI runs `npm test`. When changing `src/lib/` (CVSS, PURL, generators) or the i18n dictionaries, add or update tests in `tests/`.
 - **Type check is required:** CI fails on `npm run typecheck` errors. Do not hide type errors with `any` or casts.
 - Component `tabs` passed to `OutputPanel` must be `OutputTab[]` (`id`, `label`, `content`, `ext`, `mime`); do not use other key names.
 - After UI changes, confirm there are no console errors and that the Actions build passes.
