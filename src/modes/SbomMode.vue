@@ -40,7 +40,7 @@ const showToast = (msg: string) => {
 
 const loadDemo = () => {
   form.value = loadDemoForm()
-  showToast(lang.value === 'en' ? 'Loaded sample demo data' : 'デモ用サンプルデータを読み込みました')
+  showToast(t.value.sbomUi.loadedDemo)
 }
 
 const addComp = () => {
@@ -79,11 +79,11 @@ const importTsvComps = () => {
   if (parsed.length > 0) {
     form.value.components.push(...parsed)
     pasteText.value = ''
-    showToast(lang.value === 'en' ? `Imported ${parsed.length} components` : `${parsed.length} 件の部品を一括追加しました`)
+    showToast(t.value.sbomUi.importedComponents.replace('{n}', String(parsed.length)))
   }
 }
 
-const checks = computed(() => sbomChecks(form.value))
+const checks = computed(() => sbomChecks(form.value, lang.value))
 const sbomJson = computed(() => JSON.stringify(buildSbom(form.value), null, 2))
 const vexJson = computed(() => JSON.stringify(buildVex(form.value), null, 2))
 
@@ -108,11 +108,11 @@ const tabs = computed<OutputTab[]>(() => [
 <template>
   <main class="cols">
     <section class="panel" aria-label="SBOM / VEX Inputs">
-      <h2>SBOM / VEX (CycloneDX 1.6) {{ lang === 'en' ? 'Authoring' : '作成' }}</h2>
+      <h2>SBOM / VEX (CycloneDX 1.6) {{ t.sbomUi.authoring }}</h2>
       
       <div class="demo">
-        <span>💡 {{ lang === 'en' ? 'Try sample data:' : 'サンプルデータを読み込んで試す:' }}</span>
-        <button type="button" @click="loadDemo">{{ lang === 'en' ? 'Load Demo Data' : 'デモデータを読込' }}</button>
+        <span>💡 {{ t.sbomUi.trySampleData }}</span>
+        <button type="button" @click="loadDemo">{{ t.sbomUi.loadDemoData }}</button>
       </div>
 
       <div v-if="toastMsg" class="bar toast-bar">
@@ -121,22 +121,22 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 基本情報 -->
       <fieldset class="section-box">
-        <legend>📦 {{ lang === 'en' ? 'Target Product Info' : '対象製品情報' }}</legend>
+        <legend>📦 {{ t.sbomUi.targetProductInfo }}</legend>
         <div class="row">
-          <label>{{ lang === 'en' ? 'Product Name' : '製品名 / アプリ名' }}
+          <label>{{ t.sbomUi.productName }}
             <input type="text" v-model="form.appName" placeholder="e.g., SafeGate-X1" />
           </label>
-          <label>{{ lang === 'en' ? 'Version' : 'バージョン' }}
+          <label>{{ t.sbomUi.version }}
             <input type="text" v-model="form.appVersion" placeholder="e.g., v2.1.0" />
           </label>
         </div>
         <div class="row">
-          <label>{{ lang === 'en' ? 'Product Type' : '製品種別' }}
+          <label>{{ t.sbomUi.productType }}
             <select v-model="form.appType">
               <option v-for="tCode in ROOT_TYPES" :key="tCode" :value="tCode">{{ tCode }}</option>
             </select>
           </label>
-          <label>{{ lang === 'en' ? 'Author / Organization' : '作成者 / 組織名' }}
+          <label>{{ t.sbomUi.authorOrganization }}
             <input type="text" v-model="form.author" placeholder="e.g., PSIRT Team" />
           </label>
         </div>
@@ -144,16 +144,16 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 部品表 (SBOM Components) -->
       <fieldset class="section-box">
-        <legend>🧩 {{ lang === 'en' ? 'Components (Software Bill of Materials)' : '部品一覧 (SBOM Components)' }}</legend>
+        <legend>🧩 {{ t.sbomUi.componentsLegend }}</legend>
 
         <div v-for="(c, idx) in form.components" :key="c.id" class="comp">
           <div class="r1">
-            <input type="text" v-model="c.name" :placeholder="lang === 'en' ? 'Component Name' : '部品名 (例: express)'" />
-            <input type="text" v-model="c.version" :placeholder="lang === 'en' ? 'Version' : 'バージョン (例: 4.18.2)'" />
+            <input type="text" v-model="c.name" :placeholder="t.sbomUi.componentNamePh" />
+            <input type="text" v-model="c.version" :placeholder="t.sbomUi.componentVersionPh" />
             <button type="button" @click="removeComp(idx)">{{ t.vex?.btnDelProd || '削除' }}</button>
           </div>
           <div class="r2">
-            <input type="text" v-model="c.supplier" :placeholder="lang === 'en' ? 'Supplier / Vendor' : 'サプライヤー (任意)'" />
+            <input type="text" v-model="c.supplier" :placeholder="t.sbomUi.supplierPh" />
             <select v-model="c.ecosystem">
               <option v-for="e in ECOSYSTEMS" :key="e" :value="e">{{ e }}</option>
             </select>
@@ -167,15 +167,15 @@ const tabs = computed<OutputTab[]>(() => [
 
         <!-- TSV 一括コピペ -->
         <details class="tsv-details">
-          <summary>📋 {{ lang === 'en' ? 'Excel / TSV Bulk Import' : 'Excel / TSV 一括貼り付け' }}</summary>
-          <textarea v-model="pasteText" rows="3" :placeholder="lang === 'en' ? 'Name \t Version \t Supplier' : '部品名\tバージョン\tサプライヤー'"></textarea>
+          <summary>📋 {{ t.sbomUi.bulkImportSummary }}</summary>
+          <textarea v-model="pasteText" rows="3" :placeholder="t.sbomUi.pasteHeaderPh"></textarea>
           <button type="button" class="tsv-btn" @click="importTsvComps">{{ t.vex?.btnImportAppend || '一括追加' }}</button>
         </details>
       </fieldset>
 
       <!-- VEX 判定 (Vulnerability Statements) -->
       <fieldset class="section-box">
-        <legend>🛡️ {{ lang === 'en' ? 'VEX Statements (Vulnerability Impact)' : 'VEX 脆弱性影響判定' }}</legend>
+        <legend>🛡️ {{ t.sbomUi.vexLegend }}</legend>
 
         <div v-for="(s, idx) in form.statements" :key="s.id" class="stmt">
           <div class="r1">
@@ -201,12 +201,12 @@ const tabs = computed<OutputTab[]>(() => [
           </div>
         </div>
 
-        <button type="button" class="primary" @click="addStmt">+ {{ lang === 'en' ? 'Add VEX Statement' : 'VEX判定を追加' }}</button>
+        <button type="button" class="primary" @click="addStmt">+ {{ t.sbomUi.addVexStatement }}</button>
       </fieldset>
 
       <!-- バリデーションチェック一覧 -->
       <fieldset class="section-box">
-        <legend>🔍 {{ lang === 'en' ? 'Quality Checklist' : '品質確認チェック' }}</legend>
+        <legend>🔍 {{ t.sbomUi.qualityChecklist }}</legend>
         <ul class="check-list">
           <li v-for="(chk, idx) in checks" :key="idx" :class="{ ng: !chk.ok }">
             {{ chk.ok ? '✅' : '⚠️' }} [{{ chk.scope.toUpperCase() }}] {{ chk.label }}

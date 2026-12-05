@@ -6,15 +6,7 @@ import type { OutputTab } from '../lib/output'
 const props = defineProps<{ tabs: OutputTab[]; baseName: string }>()
 const { lang, t } = useI18n()
 
-const outTexts = computed(() => t.value.out || {
-  label: '出力',
-  copy: 'コピー',
-  copied: 'コピーしました',
-  copyFail: 'コピーできませんでした。範囲選択して手動でコピーしてください',
-  saveAs: '{ext} で保存',
-  saved: '保存しました',
-  missing: 'この形式として足りない項目：'
-})
+const outTexts = computed(() => t.value.out)
 
 const current = ref(0)
 const msg = ref('')
@@ -62,7 +54,7 @@ function download() {
       >{{ tabItem.label }}</button>
     </div>
     <p v-if="active.warnings && active.warnings.length" class="warn">
-      {{ outTexts.missing }}{{ active.warnings.join(lang === 'en' ? ', ' : '、') }}
+      {{ outTexts.missing }}{{ active.warnings.join(outTexts.listSep) }}
     </p>
     <div class="bar">
       <button type="button" class="primary" @click="copy">{{ outTexts.copy }}</button>

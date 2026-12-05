@@ -50,7 +50,7 @@ const applyVector = () => {
     metrics.value = parsed.metrics
     parseError.value = ''
   } else {
-    parseError.value = t.value.cvssUi?.invalidFormat || (lang.value === 'en' ? 'Invalid CVSS vector format' : 'ベクトルの形式が正しくありません (例: CVSS:3.1/AV:N/...)')
+    parseError.value = t.value.cvssUi.invalidFormat
   }
 }
 
@@ -163,7 +163,7 @@ const tabs = computed<OutputTab[]>(() => [
             class="vector-input"
           />
           <button type="button" class="primary" @click="applyVector">
-            {{ t.cvssUi?.apply || (lang === 'en' ? 'Apply' : '適用') }}
+            {{ t.cvssUi.apply }}
           </button>
         </div>
       </div>
@@ -177,26 +177,26 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- お助けシナリオプリセット -->
       <div class="preset-section">
-        <label class="scenario-title">💡 {{ t.cvssUi?.scenariosTitle || (lang === 'en' ? 'Common Vulnerability Scenarios:' : 'よくある脆弱性シナリオ（クリックで反映）:') }}</label>
+        <label class="scenario-title">💡 {{ t.cvssUi.scenariosTitle }}</label>
         <div class="preset-cards">
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">🌐 {{ t.cvssUi?.scenarioRceTitle || (lang === 'en' ? 'Unauthenticated Remote (RCE)' : 'ネットから認証なし (RCE等)') }}</div>
-            <div class="preset-desc">{{ t.cvssUi?.scenarioRceDesc || (lang === 'en' ? 'Unauthenticated remote attacker takes full control of the system over the network.' : 'インターネット公開Webアプリ等で、未認証の攻撃者が遠隔からシステムを完全に掌握する最悪のケース。') }}</div>
+            <div class="preset-header">🌐 {{ t.cvssUi.scenarioRceTitle }}</div>
+            <div class="preset-desc">{{ t.cvssUi.scenarioRceDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N')">
-            <div class="preset-header">🖱️ {{ t.cvssUi?.scenarioXssTitle || (lang === 'en' ? 'User Interaction Required (XSS)' : 'ユーザ操作が必要 (XSS / フィッシング)') }}</div>
-            <div class="preset-desc">{{ t.cvssUi?.scenarioXssDesc || (lang === 'en' ? 'Victim performs an action (e.g. clicking a link) resulting in cross-site script execution.' : '被害者にリンク踏み等の操作をさせることで、別ドメインへ影響（スコープ変更）を及ぼすパターン。') }}</div>
+            <div class="preset-header">🖱️ {{ t.cvssUi.scenarioXssTitle }}</div>
+            <div class="preset-desc">{{ t.cvssUi.scenarioXssDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">🛡️ {{ t.cvssUi?.scenarioAdjTitle || (lang === 'en' ? 'Adjacent Network Only' : '内部ネットワーク限定サービス') }}</div>
-            <div class="preset-desc">{{ t.cvssUi?.scenarioAdjDesc || (lang === 'en' ? 'Exploitable only from the same local subnet or Bluetooth/Wi-Fi proximity.' : '外部からは直接アクセスできず、同一社内LANや無線LANセグメントからの接続が前提となる脆弱性。') }}</div>
+            <div class="preset-header">🛡️ {{ t.cvssUi.scenarioAdjTitle }}</div>
+            <div class="preset-desc">{{ t.cvssUi.scenarioAdjDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:L/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">💻 {{ t.cvssUi?.scenarioPrivTitle || (lang === 'en' ? 'Local Privilege Escalation' : 'ローカル・管理者権限必須') }}</div>
-            <div class="preset-desc">{{ t.cvssUi?.scenarioPrivDesc || (lang === 'en' ? 'Attacker with existing local access escalates privileges to administrative levels.' : '既に端末へアクセスしている状態から、さらにシステム管理者権限（root/SYSTEM）を奪うパターン。') }}</div>
+            <div class="preset-header">💻 {{ t.cvssUi.scenarioPrivTitle }}</div>
+            <div class="preset-desc">{{ t.cvssUi.scenarioPrivDesc }}</div>
           </div>
         </div>
       </div>

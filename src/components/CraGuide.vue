@@ -1,7 +1,7 @@
 <!-- src/components/CraGuide.vue -->
 <script setup lang="ts">
-import { ref } from 'vue'
-import { I18N_JA } from '../lib/i18n-ja'
+import { ref, computed } from 'vue'
+import { useI18n } from '../lib/i18n'
 
 import type { ModeKey } from '../lib/modes'
 
@@ -13,6 +13,8 @@ const emit = defineEmits<{
   (e: 'select-mode', key: ModeKey): void
 }>()
 
+const { t } = useI18n()
+const ui = computed(() => t.value.craGuideUi || {})
 const isOpen = ref(true)
 
 const toggleGuide = () => {
@@ -25,87 +27,87 @@ const selectMode = (key: ModeKey) => {
 </script>
 
 <template>
-  <aside class="cra-guide-panel" aria-label="CRA対応ロードマップ">
+  <aside class="cra-guide-panel" :aria-label="ui.title">
     <div class="cra-guide-header" @click="toggleGuide">
       <div class="cra-guide-title">
         <span class="cra-icon">🇪🇺</span>
-        <h3>CRA（欧州サイバーレジリエンス法）対応ロードマップ</h3>
-        <span class="cra-badge">開発者・SME向けガイド</span>
+        <h3>{{ ui.title }}</h3>
+        <span class="cra-badge">{{ ui.badge }}</span>
       </div>
       <button type="button" class="btn-toggle" :aria-expanded="isOpen">
-        {{ isOpen ? '▲ ガイドを折りたたむ' : '▼ はじめての方はこちら（CRA対応の流れを見る）' }}
+        {{ isOpen ? ui.collapse : ui.expand }}
       </button>
     </div>
 
     <div v-if="isOpen" class="cra-guide-body">
       <p class="cra-intro">
-        欧州に輸出・展開するデジタル要素製品で求められる脆弱性管理プロセス（CRA附属書I）を4ステップで作成・運用できます。
+        {{ ui.subtitle }}
       </p>
 
       <div class="cra-steps-grid">
         <!-- ステップ1 -->
         <div class="cra-step-card" :class="{ active: props.currentMode === 'securitytxt' }">
-          <div class="step-badge">ステップ 1</div>
-          <h4 class="step-title">報告窓口の公開</h4>
+          <div class="step-badge">{{ ui.step }} 1</div>
+          <h4 class="step-title">{{ ui.step1Title }}</h4>
           <p class="step-desc">
-            外部研究者やユーザーが脆弱性を安全に報告できる連絡先（RFC 9116）を公開します。
+            {{ ui.step1Desc }}
           </p>
-          <div class="step-cra-ref">CRA要件: 脆弱性報告窓口の提供 (6)</div>
+          <div class="step-cra-ref">{{ ui.step1Ref }}</div>
           <button
             type="button"
             class="btn-step-action"
             @click="selectMode('securitytxt')"
           >
-            security.txt を作成する →
+            {{ ui.step1Btn }}
           </button>
         </div>
 
         <!-- ステップ2 -->
         <div class="cra-step-card" :class="{ active: props.currentMode === 'cvd' }">
-          <div class="step-badge">ステップ 2</div>
-          <h4 class="step-title">CVD方針の策定</h4>
+          <div class="step-badge">{{ ui.step }} 2</div>
+          <h4 class="step-title">{{ ui.step2Title }}</h4>
           <p class="step-desc">
-            報告受付時の対応ルール、タイムライン、免責条項（セーフハーバー）を定義します。
+            {{ ui.step2Desc }}
           </p>
-          <div class="step-cra-ref">CRA要件: CVDポリシーの確立 (5)</div>
+          <div class="step-cra-ref">{{ ui.step2Ref }}</div>
           <button
             type="button"
             class="btn-step-action"
             @click="selectMode('cvd')"
           >
-            CVDポリシーを作成する →
+            {{ ui.step2Btn }}
           </button>
         </div>
 
         <!-- ステップ3 -->
         <div class="cra-step-card" :class="{ active: props.currentMode === 'sbom' }">
-          <div class="step-badge">ステップ 3</div>
-          <h4 class="step-title">部品表 (SBOM) の整備</h4>
+          <div class="step-badge">{{ ui.step }} 3</div>
+          <h4 class="step-title">{{ ui.step3Title }}</h4>
           <p class="step-desc">
-            製品に含まれるオープンソースやサードパーティ部品（CycloneDX）を可視化します。
+            {{ ui.step3Desc }}
           </p>
-          <div class="step-cra-ref">CRA要件: コンポーネント特定 (1)</div>
+          <div class="step-cra-ref">{{ ui.step3Ref }}</div>
           <button
             type="button"
             class="btn-step-action"
             @click="selectMode('sbom')"
           >
-            SBOMを生成する →
+            {{ ui.step3Btn }}
           </button>
         </div>
 
         <!-- ステップ4 -->
         <div class="cra-step-card" :class="{ active: ['cvdprocess', 'vex', 'advisory', 'cvss'].includes(props.currentMode) }">
-          <div class="step-badge">ステップ 4</div>
-          <h4 class="step-title">脆弱性対応と公表</h4>
+          <div class="step-badge">{{ ui.step }} 4</div>
+          <h4 class="step-title">{{ ui.step4Title }}</h4>
           <p class="step-desc">
-            内部進捗を管理し、製品への影響（VEX）や修正アドバイザリを公開します。
+            {{ ui.step4Desc }}
           </p>
-          <div class="step-cra-ref">CRA要件: 迅速な是正・情報公開 (2, 4)</div>
+          <div class="step-cra-ref">{{ ui.step4Ref }}</div>
           <div class="step-multi-buttons">
-            <button type="button" class="btn-step-sub" @click="selectMode('cvdprocess')">内部管理</button>
-            <button type="button" class="btn-step-sub" @click="selectMode('vex')">VEX作成</button>
-            <button type="button" class="btn-step-sub" @click="selectMode('advisory')">アドバイザリ</button>
+            <button type="button" class="btn-step-sub" @click="selectMode('cvdprocess')">{{ ui.btnInternal }}</button>
+            <button type="button" class="btn-step-sub" @click="selectMode('vex')">{{ ui.btnVex }}</button>
+            <button type="button" class="btn-step-sub" @click="selectMode('advisory')">{{ ui.btnAdvisory }}</button>
           </div>
         </div>
       </div>

@@ -47,7 +47,7 @@ const importTsv = () => {
   if (parsed.length > 0) {
     form.value.products.push(...parsed)
     pasteText.value = ''
-    showToast(lang.value === 'en' ? `Imported ${parsed.length} items` : `${parsed.length} 件の製品ステータスをインポートしました`)
+    showToast(t.value.vex.importedToast.replace('{n}', String(parsed.length)))
   }
 }
 
@@ -78,7 +78,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- メタデータ入力 -->
       <fieldset class="section-box">
-        <legend>📝 {{ t.vex?.metadataLegend || (lang === 'en' ? 'VEX Metadata' : 'VEX 文書メタデータ') }}</legend>
+        <legend>📝 {{ t.vex?.metadataLegend }}</legend>
         <div class="row">
           <label>{{ t.vex?.cveLabel }}
             <input type="text" v-model="form.cve" :placeholder="t.vex?.cvePh" />

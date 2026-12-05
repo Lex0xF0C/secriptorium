@@ -13,11 +13,12 @@ export interface AdvisoryI18n {
   presets: Record<string, [string, string][]>;
   cwes: string[];
   cweText: Record<string, [string, string]>;
-  sbomUi?: Record<string, string>;
-  cvssUi?: Record<string, string>;
-  out?: Record<string, string>;
-  vex?: {
-    metadataLegend?: string;
+  sbomUi: Record<string, string>;
+  cvssUi: Record<string, string>;
+  out: Record<string, string>;
+  vex: {
+    metadataLegend: string;
+    importedToast: string;
     title: string;
     intro: string;
     cveLabel: string;
@@ -330,6 +331,8 @@ export const I18N_JA: AdvisoryI18n = {
     "CWE-918": ["〇〇製品の△△△△機能において、外部から指定された宛先へサーバがリクエストを送信してしまうため、外部から到達できない内部の資源へアクセスされる脆弱性が存在します。", "ssrf"]
   },
   "vex": {
+    "importedToast": "{n} 件の製品ステータスをインポートしました",
+    "metadataLegend": "VEX 文書メタデータ",
     "title": "製品ポートフォリオ VEX 作成",
     "intro": "特定CVEに対する自社製品群の影響調査ステータスを CSAF 2.0 VEX 形式で一括出力します。",
     "cveLabel": "対象 CVE 番号（必須）",
@@ -461,6 +464,20 @@ export const I18N_JA: AdvisoryI18n = {
     "gnaConstraintNotice": "🔒 完全ブラウザ完結モード：ツール側でデータやIDの重複履歴は保持されません。重複排除やバックアップは自社の管理台帳（Git等）で必ず行ってください。"
   },
   "craGuideUi": {
+    "badge": "開発者・SME向けガイド",
+    "collapse": "▲ ガイドを折りたたむ",
+    "expand": "▼ はじめての方はこちら（CRA対応の流れを見る）",
+    "step": "ステップ",
+    "step1Ref": "CRA要件: 脆弱性報告窓口の提供 (6)",
+    "step1Btn": "security.txt を作成する →",
+    "step2Ref": "CRA要件: CVDポリシーの確立 (5)",
+    "step2Btn": "CVDポリシーを作成する →",
+    "step3Ref": "CRA要件: コンポーネント特定 (1)",
+    "step3Btn": "SBOMを生成する →",
+    "step4Ref": "CRA要件: 迅速な是正・情報公開 (2, 4)",
+    "btnInternal": "内部管理",
+    "btnVex": "VEX作成",
+    "btnAdvisory": "アドバイザリ",
     "title": "CRA（欧州サイバーレジリエンス法）対応ロードマップ",
     "subtitle": "欧州に輸出・展開するデジタル要素製品で求められる脆弱性管理プロセス（CRA附属書I）を4ステップで作成・運用できます。",
     "step1Title": "報告窓口の公開",
@@ -482,6 +499,16 @@ export const I18N_JA: AdvisoryI18n = {
     "generalNotes": "全体備考・特記事項|非公開情報、検証環境のURL、調整状況の補足など"
   },
   "cvdProcessUi": {
+    "resetToast": "初期状態にリセットしました",
+    "tabMarkdown": "Markdown進捗レポート",
+    "tabJson": "JSONデータ (バックアップ)",
+    "legendBasic": "1. 案件基本情報",
+    "filterLabel": "表示フィルター:",
+    "btnAllDone": "全完了",
+    "btnAllClear": "解除",
+    "completedDateLabel": "完了日:",
+    "notesPh": "メモ・関連URL・対応者など",
+    "generalNotesPh": "非公開情報、検証環境、ステークホルダーとの事前調整メモなど",
     "title": "CVDプロセス管理・タイムライン生成",
     "subtitle": "脆弱性の受領から検証・修正・協調公表までの全工程をチェックリストとタイムラインで一元管理します。",
     "copyMd": "📋 Markdown進捗レポートをコピー",
@@ -597,6 +624,7 @@ export const I18N_JA: AdvisoryI18n = {
     }
   ],
   "sbdAttestationUi": {
+    "resetToast": "初期状態にリセットしました",
     "title": "セキュア・バイ・デザイン 最低限の証跡 (Minimum Evidence) アテステーション生成",
     "subtitle": "ENISA Playbook 4.13, 4.14 および CRA 要件に基づき、製品のセキュリティ品質を示す最小限の証跡（Minimum Evidence）を人間用・機械処理可能形式で生成します。",
     "noticeBadge": "🔒 完全ブラウザ完結：作成されたアテステーション・証跡宣言データはサーバーへ送信されません。生成された Markdown や CycloneDX 1.6 CDXA (JSON) を保存して管理してください。",
@@ -751,5 +779,55 @@ export const I18N_JA: AdvisoryI18n = {
       ],
       "craRef": "CRA 附属書I 第I部 (1.2.b), (1.2.d)"
     }
-  ]
+  ],
+  "sbomUi": {
+    "loadedDemo": "デモ用サンプルデータを読み込みました",
+    "authoring": "作成",
+    "trySampleData": "サンプルデータを読み込んで試す:",
+    "loadDemoData": "デモデータを読込",
+    "targetProductInfo": "対象製品情報",
+    "productName": "製品名 / アプリ名",
+    "version": "バージョン",
+    "productType": "製品種別",
+    "authorOrganization": "作成者 / 組織名",
+    "componentsLegend": "部品一覧 (SBOM Components)",
+    "componentNamePh": "部品名 (例: express)",
+    "componentVersionPh": "バージョン (例: 4.18.2)",
+    "supplierPh": "サプライヤー (任意)",
+    "bulkImportSummary": "Excel / TSV 一括貼り付け",
+    "pasteHeaderPh": "部品名\tバージョン\tサプライヤー",
+    "vexLegend": "VEX 脆弱性影響判定",
+    "addVexStatement": "VEX判定を追加",
+    "qualityChecklist": "品質確認チェック",
+    "importedComponents": "{n} 件の部品を一括追加しました",
+    "titleShort": "SBOM / VEX"
+  },
+  "cvssUi": {
+    "invalidFormat": "ベクトルの形式が正しくありません (例: CVSS:3.1/AV:N/...)",
+    "apply": "適用",
+    "scenariosTitle": "よくある脆弱性シナリオ（クリックで反映）:",
+    "scenarioRceTitle": "ネットから認証なし (RCE等)",
+    "scenarioRceDesc": "インターネット公開Webアプリ等で、未認証の攻撃者が遠隔からシステムを完全に掌握する最悪のケース。",
+    "scenarioXssTitle": "ユーザ操作が必要 (XSS / フィッシング)",
+    "scenarioXssDesc": "被害者にリンク踏み等の操作をさせることで、別ドメインへ影響（スコープ変更）を及ぼすパターン。",
+    "scenarioAdjTitle": "内部ネットワーク限定サービス",
+    "scenarioAdjDesc": "外部からは直接アクセスできず、同一社内LANや無線LANセグメントからの接続が前提となる脆弱性。",
+    "scenarioPrivTitle": "ローカル・管理者権限必須",
+    "scenarioPrivDesc": "既に端末へアクセスしている状態から、さらにシステム管理者権限（root/SYSTEM）を奪うパターン。",
+    "ver": "CVSS のバージョン",
+    "ver4Notice": "4.0（準備中。CSAF 2.0 が未対応のため）",
+    "summary": "基本スコア {score}（{sev}）／ {vector}",
+    "remaining": "あと {n} 項目を選ぶと、基本スコアとベクターが入ります。",
+    "reset": "選択をすべて解除"
+  },
+  "out": {
+    "listSep": "、",
+    "label": "出力",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFail": "コピーできませんでした。範囲選択して手動でコピーしてください",
+    "saveAs": "{ext} で保存",
+    "saved": "保存しました",
+    "missing": "この形式として足りない項目："
+  }
 };

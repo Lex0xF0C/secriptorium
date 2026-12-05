@@ -12,8 +12,8 @@ import {
 import OutputPanel from '../components/OutputPanel.vue'
 import type { OutputTab } from '../lib/output'
 
-const { t } = useI18n()
-const form = ref<SbdAttestationForm>(defaultSbdAttestationForm())
+const { lang, t } = useI18n()
+const form = ref<SbdAttestationForm>(defaultSbdAttestationForm(lang.value))
 
 // 言語切替に応じて表示用アイテム配列を更新
 const localizedItems = computed<EvidenceItem[]>(() => {
@@ -60,14 +60,17 @@ const applyPreset = (item: EvidenceItem, presetValue: string) => {
 
 const resetForm = () => {
   if (window.confirm(t.value.sbdAttestationUi?.resetConfirm || 'Reset checklist?')) {
-    form.value = defaultSbdAttestationForm()
-    showToast('Reset completed')
+    form.value = defaultSbdAttestationForm(lang.value)
+    showToast(t.value.sbdAttestationUi?.resetToast || '')
   }
 }
 
-const markdownOutput = computed<string>(() => generateSbdAttestationMarkdown(form.value))
-const cdxaJsonOutput = computed<string>(() => generateSbdAttestationCdxaJson(form.value))
-const warnings = computed<string[]>(() => sbdAttestationWarnings(form.value))
+// 出力は、表示中の言語の文言で作る
+const outputForm = computed<SbdAttestationForm>(() => ({ ...form.value, items: localizedItems.value }))
+
+const markdownOutput = computed<string>(() => generateSbdAttestationMarkdown(outputForm.value, lang.value))
+const cdxaJsonOutput = computed<string>(() => generateSbdAttestationCdxaJson(outputForm.value))
+const warnings = computed<string[]>(() => sbdAttestationWarnings(form.value, lang.value))
 
 const tabs = computed<OutputTab[]>(() => [
   {

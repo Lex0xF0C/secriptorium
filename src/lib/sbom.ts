@@ -432,8 +432,34 @@ export interface Check {
   label: string
 }
 
+const CHECK_TEXT = {
+  ja: {
+    appName: '製品名', appVersion: '製品のバージョン', author: '作成者', hasComp: '部品が1つ以上ある',
+    noVer: (n: number) => `バージョンが空の部品：${n} 件`, allVer: '全部品にバージョンがある',
+    noSup: (n: number) => `サプライヤーが空の部品：${n} 件`, allSup: '全部品にサプライヤーがある',
+    generic: (n: number) => `エコシステムが generic の部品：${n} 件（パッケージ管理の部品は、指定すると識別しやすい）`, allEco: '全部品のエコシステムを指定済み',
+    noPurl: (n: number) => `識別子（PURL）を作れない部品：${n} 件（maven は「groupId:artifactId」の形で入力）`, allPurl: '全部品の識別子（PURL）を作れる',
+    badCve: (n: number) => `CVE 番号の形式が正しくない判定：${n} 件`, okCve: '判定の CVE 番号の形式が正しい',
+    noComp: (n: number) => `対象の部品が選ばれていない判定：${n} 件`, okComp: '判定の対象部品が選ばれている',
+    noReason: (n: number) => `「影響なし」なのに理由がない判定：${n} 件`, okReason: '「影響なし」の判定に、すべて理由がある',
+    hasStmt: '判定が1件以上ある', noStmt: '判定が1件もない（VEX に載せる脆弱性がない）',
+  },
+  en: {
+    appName: 'Product name', appVersion: 'Product version', author: 'Author', hasComp: 'At least one component',
+    noVer: (n: number) => `Components without a version: ${n}`, allVer: 'All components have a version',
+    noSup: (n: number) => `Components without a supplier: ${n}`, allSup: 'All components have a supplier',
+    generic: (n: number) => `Components with the generic ecosystem: ${n} (set the ecosystem for package-manager components to identify them more easily)`, allEco: 'All components have an ecosystem',
+    noPurl: (n: number) => `Components for which a PURL cannot be built: ${n} (enter Maven components as "groupId:artifactId")`, allPurl: 'A PURL can be built for all components',
+    badCve: (n: number) => `VEX statements with a malformed CVE ID: ${n}`, okCve: 'All VEX statement CVE IDs are well formed',
+    noComp: (n: number) => `VEX statements without a target component: ${n}`, okComp: 'All VEX statements have a target component',
+    noReason: (n: number) => `"Not affected" statements without a justification: ${n}`, okReason: 'All "not affected" statements have a justification',
+    hasStmt: 'At least one VEX statement', noStmt: 'No VEX statements (nothing to list in the VEX)',
+  },
+} as const
+
 /** 画面に出すチェックの一覧。SBOM の最低限の要素（名前・バージョン・供給者・識別子・依存関係・作成者・時刻）を意識している。 */
-export function sbomChecks(form: SbomForm): Check[] {
+export function sbomChecks(form: SbomForm, lang: 'ja' | 'en' = 'ja'): Check[] {
+  const X = CHECK_TEXT[lang]
   const comps = form.components.filter((c) => c.name.trim())
   const count = (f: (c: SbomComponent) => boolean) => comps.filter(f).length
   const noVer = count((c) => !c.version.trim())
@@ -446,18 +472,18 @@ export function sbomChecks(form: SbomForm): Check[] {
   const noReason = st.filter((s) => s.state === 'not_affected' && !s.justification).length
   const row = (scope: Check['scope'], level: Check['level'], ok: boolean, label: string): Check => ({ scope, level, ok, label })
   return [
-    row('sbom', 'must', !!form.appName.trim(), '製品名'),
-    row('sbom', 'must', !!form.appVersion.trim(), '製品のバージョン'),
-    row('sbom', 'must', !!form.author.trim(), '作成者'),
-    row('sbom', 'must', comps.length > 0, '部品が1つ以上ある'),
-    row('sbom', 'must', noVer === 0, noVer ? `バージョンが空の部品：${noVer} 件` : '全部品にバージョンがある'),
-    row('sbom', 'rec', noSup === 0, noSup ? `サプライヤーが空の部品：${noSup} 件` : '全部品にサプライヤーがある'),
-    row('sbom', 'rec', generic === 0, generic ? `エコシステムが generic の部品：${generic} 件（パッケージ管理の部品は、指定すると識別しやすい）` : '全部品のエコシステムを指定済み'),
-    row('sbom', 'must', noPurl === 0, noPurl ? `識別子（PURL）を作れない部品：${noPurl} 件（maven は「groupId:artifactId」の形で入力）` : '全部品の識別子（PURL）を作れる'),
-    row('vex', 'must', badCve === 0, badCve ? `CVE 番号の形式が正しくない判定：${badCve} 件` : '判定の CVE 番号の形式が正しい'),
-    row('vex', 'must', noComp === 0, noComp ? `対象の部品が選ばれていない判定：${noComp} 件` : '判定の対象部品が選ばれている'),
-    row('vex', 'must', noReason === 0, noReason ? `「影響なし」なのに理由がない判定：${noReason} 件` : '「影響なし」の判定に、すべて理由がある'),
-    row('vex', 'rec', st.length > 0, st.length ? '判定が1件以上ある' : '判定が1件もない（VEX に載せる脆弱性がない）'),
+    row('sbom', 'must', !!form.appName.trim(), X.appName),
+    row('sbom', 'must', !!form.appVersion.trim(), X.appVersion),
+    row('sbom', 'must', !!form.author.trim(), X.author),
+    row('sbom', 'must', comps.length > 0, X.hasComp),
+    row('sbom', 'must', noVer === 0, noVer ? X.noVer(noVer) : X.allVer),
+    row('sbom', 'rec', noSup === 0, noSup ? X.noSup(noSup) : X.allSup),
+    row('sbom', 'rec', generic === 0, generic ? X.generic(generic) : X.allEco),
+    row('sbom', 'must', noPurl === 0, noPurl ? X.noPurl(noPurl) : X.allPurl),
+    row('vex', 'must', badCve === 0, badCve ? X.badCve(badCve) : X.okCve),
+    row('vex', 'must', noComp === 0, noComp ? X.noComp(noComp) : X.okComp),
+    row('vex', 'must', noReason === 0, noReason ? X.noReason(noReason) : X.okReason),
+    row('vex', 'rec', st.length > 0, st.length ? X.hasStmt : X.noStmt),
   ]
 }
 

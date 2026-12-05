@@ -1,4 +1,5 @@
 import { I18N_JA } from './i18n-ja'
+import { I18N_EN } from './i18n-en'
 
 export interface EvidencePreset {
   label: string
@@ -29,13 +30,43 @@ export interface SbdAttestationForm {
   items: EvidenceItem[]
 }
 
+type Lang = 'ja' | 'en'
+
+// Markdown 証跡報告書と警告の文言（言語別）
+const TX = {
+  ja: {
+    wProd: '対象製品名', wVer: '製品バージョン', wAsserter: '適合宣言者・組織名', wEvidence: '確認済みの最低限の証跡（1項目以上選択）',
+    noProd: '（製品名未入力）', noVer: '（バージョン未入力）', noAsserter: '（宣言者未入力）', defRole: '担当者', noDate: '（日付未設定）',
+    h1: 'セキュア・バイ・デザイン Minimum Evidence アテステーション宣言書',
+    intro: '本ドキュメントは、ENISA Secure by Design and Default Playbook（Playbook 4.13, 4.14, 第5章）および EU サイバーレジリエンス法（CRA 附属書I）を参考に、製品のセキュリティ品質を示す最低限の証跡（Minimum Evidence）をまとめた宣言書です。法令への適合を保証・認証するものではありません。',
+    h2a: '1. 対象製品および宣言者情報', item: '項目', content: '内容', rProd: '対象製品名', rVer: '対象バージョン', rAsserter: '宣言者', rDate: '評価・宣言実施日',
+    rRate: '証跡充足率', ach: (c: number, t: number) => `${c} / ${t} 項目達成`,
+    h2b: '2. 実証済み「最低限の証跡 (Minimum Evidence)」一覧', none: '_（確認済みの証跡項目はまだ選択されていません）_',
+    th: '| 原則 / カテゴリ | 証跡チェック項目 | 関連 CRA 要件 | 具体的証跡・ログ参照箇所 |', defDetail: '内部リポジトリ / CIログにて確認済み',
+    h3: '3. 未適用・レビュー中項目', allMet: '_（すべての推奨証跡項目を満たしています）_', h4: '4. 特記事項・補足コメント',
+    footer: '* 本宣言書は Secriptorium（ブラウザ完結型 セキュア・バイ・デザイン支援ツール）にて動的生成されました。',
+  },
+  en: {
+    wProd: 'Product name', wVer: 'Product version', wAsserter: 'Asserter / organization name', wEvidence: 'At least one verified minimum evidence item',
+    noProd: '(product name not entered)', noVer: '(version not entered)', noAsserter: '(asserter not entered)', defRole: 'Owner', noDate: '(date not set)',
+    h1: 'Secure by Design Minimum Evidence Attestation Statement',
+    intro: 'This document summarizes the minimum evidence for a product\'s security quality, with reference to the ENISA Secure by Design and Default Playbook (Playbooks 4.13, 4.14, chapter 5) and the EU Cyber Resilience Act (CRA Annex I). It does not guarantee or certify compliance with any law.',
+    h2a: '1. Product and Asserter', item: 'Item', content: 'Details', rProd: 'Product', rVer: 'Version', rAsserter: 'Asserter', rDate: 'Assessment date',
+    rRate: 'Evidence coverage', ach: (c: number, t: number) => `${c} / ${t} items achieved`,
+    h2b: '2. Verified Minimum Evidence', none: '_(No evidence items have been selected yet)_',
+    th: '| Principle / category | Evidence item | Related CRA topic | Evidence / log reference |', defDetail: 'Confirmed in internal repository / CI logs',
+    h3: '3. Not yet applied / under review', allMet: '_(All recommended evidence items are met)_', h4: '4. Notes and Comments',
+    footer: '* This statement was generated dynamically by Secriptorium (a browser-only Secure by Design support tool).',
+  },
+} as const
+
 /** 初期フォームの生成 */
-export function defaultSbdAttestationForm(): SbdAttestationForm {
+export function defaultSbdAttestationForm(lang: Lang = 'ja'): SbdAttestationForm {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 
-  const itemsDef = I18N_JA.sbdAttestationItems || [
+  const itemsDef = (lang === 'en' ? I18N_EN : I18N_JA).sbdAttestationItems || [
     {
       id: 'ev_vuln_board',
       playbookId: '4.13',
@@ -194,22 +225,24 @@ export function defaultSbdAttestationForm(): SbdAttestationForm {
 }
 
 /** 入力チェック */
-export function sbdAttestationWarnings(form: SbdAttestationForm): string[] {
+export function sbdAttestationWarnings(form: SbdAttestationForm, lang: Lang = 'ja'): string[] {
+  const X = TX[lang]
   const w: string[] = []
-  if (!form.productName.trim()) w.push('対象製品名')
-  if (!form.productVersion.trim()) w.push('製品バージョン')
-  if (!form.asserterName.trim()) w.push('適合宣言者・組織名')
-  if (!form.items.some((it) => it.checked)) w.push('確認済みの最低限の証跡（1項目以上選択）')
+  if (!form.productName.trim()) w.push(X.wProd)
+  if (!form.productVersion.trim()) w.push(X.wVer)
+  if (!form.asserterName.trim()) w.push(X.wAsserter)
+  if (!form.items.some((it) => it.checked)) w.push(X.wEvidence)
   return w
 }
 
 /** 人間用 Markdown 証跡報告書の生成 */
-export function generateSbdAttestationMarkdown(form: SbdAttestationForm): string {
-  const prod = form.productName.trim() || '（製品名未入力）'
-  const ver = form.productVersion.trim() || '（バージョン未入力）'
-  const asserter = form.asserterName.trim() || '（宣言者未入力）'
-  const role = form.asserterRole.trim() || '担当者'
-  const date = form.assessmentDate.trim() || '（日付未設定）'
+export function generateSbdAttestationMarkdown(form: SbdAttestationForm, lang: Lang = 'ja'): string {
+  const X = TX[lang]
+  const prod = form.productName.trim() || X.noProd
+  const ver = form.productVersion.trim() || X.noVer
+  const asserter = form.asserterName.trim() || X.noAsserter
+  const role = form.asserterRole.trim() || X.defRole
+  const date = form.assessmentDate.trim() || X.noDate
 
   const checkedItems = form.items.filter((it) => it.checked)
   const totalCount = form.items.length
@@ -217,40 +250,40 @@ export function generateSbdAttestationMarkdown(form: SbdAttestationForm): string
   const percent = Math.round((checkedCount / totalCount) * 100)
 
   const lines: string[] = [
-    `# セキュア・バイ・デザイン Minimum Evidence アテステーション宣言書`,
+    `# ${X.h1}`,
     '',
-    `本ドキュメントは、ENISA Secure by Design and Default Playbook（Playbook 4.13, 4.14, 第5章）および EU サイバーレジリエンス法（CRA 附属書I）に基づき、製品のセキュリティ品質を立証する最低限の証跡（Minimum Evidence）をまとめた適合宣言書です。`,
+    X.intro,
     '',
-    '## 1. 対象製品および宣言者情報',
+    `## ${X.h2a}`,
     '',
-    `| 項目 | 内容 |`,
+    `| ${X.item} | ${X.content} |`,
     `| --- | --- |`,
-    `| **対象製品名** | ${prod} |`,
-    `| **対象バージョン** | ${ver} |`,
-    `| **適合宣言者** | ${asserter} (${role}) |`,
-    `| **評価・宣言実施日** | ${date} |`,
-    `| **証跡充足率** | **${percent}%** (${checkedCount} / ${totalCount} 項目達成) |`,
+    `| **${X.rProd}** | ${prod} |`,
+    `| **${X.rVer}** | ${ver} |`,
+    `| **${X.rAsserter}** | ${asserter} (${role}) |`,
+    `| **${X.rDate}** | ${date} |`,
+    `| **${X.rRate}** | **${percent}%** (${X.ach(checkedCount, totalCount)}) |`,
     '',
-    '## 2. 実証済み「最低限の証跡 (Minimum Evidence)」一覧',
+    `## ${X.h2b}`,
     ''
   ]
 
   if (checkedItems.length === 0) {
-    lines.push('_（確認済みの証跡項目はまだ選択されていません）_', '')
+    lines.push(X.none, '')
   } else {
-    lines.push('| 原則 / カテゴリ | 証跡チェック項目 | 関連 CRA 必須要件 | 具体的証跡・ログ参照箇所 |')
+    lines.push(X.th)
     lines.push('| --- | --- | --- | --- |')
     checkedItems.forEach((it) => {
-      const detail = it.evidenceDetail.trim() || '内部リポジトリ / CIログにて確認済み'
+      const detail = it.evidenceDetail.trim() || X.defDetail
       lines.push(`| ${it.playbookTitle} | **${it.title}**<br>_${it.description}_ | \`${it.craRef}\` | ${detail} |`)
     })
     lines.push('')
   }
 
-  lines.push('## 3. 未適用・レビュー中項目')
+  lines.push(`## ${X.h3}`)
   const uncheckedItems = form.items.filter((it) => !it.checked)
   if (uncheckedItems.length === 0) {
-    lines.push('_（すべての推奨証跡項目を満たしています）_', '')
+    lines.push(X.allMet, '')
   } else {
     uncheckedItems.forEach((it) => {
       lines.push(`- [ ] **${it.title}** (${it.playbookTitle}): ${it.description}`)
@@ -259,13 +292,13 @@ export function generateSbdAttestationMarkdown(form: SbdAttestationForm): string
   }
 
   if (form.generalNotes.trim()) {
-    lines.push('## 4. 特記事項・補足コメント', '')
+    lines.push(`## ${X.h4}`, '')
     lines.push(form.generalNotes.trim(), '')
   }
 
   lines.push(
     '---',
-    '* 本アテステーション宣言書は Secriptorium（ブラウザ完結型 セキュア・バイ・デザイン支援ツール）にて動的生成されました。',
+    X.footer,
     ''
   )
 

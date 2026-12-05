@@ -144,7 +144,7 @@ const applyPreset = (targetField: string, textTemplate: string) => {
       contact.value = contact.value ? contact.value + '\n' + resolvedText : resolvedText
       break
   }
-  showToast(L.value.ui.presetSuccess || (lang.value === 'en' ? 'Inserted template text' : '定型文を挿入しました'))
+  showToast(L.value.ui.presetSuccess)
 }
 
 // フォーム入力値を advisory.ts の AdvisoryForm 型構造に集約

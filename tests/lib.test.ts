@@ -91,3 +91,29 @@ describe('CVDプロセス: 言語切替', () => {
     expect(generateCvdProcessMarkdown(defaultCvdProcessForm('ja'), 'ja')).toContain('CVD プロセス管理進捗レポート')
   })
 })
+
+import { sbomChecks, emptySbomForm } from '../src/lib/sbom'
+import { defaultSbdAttestationForm, generateSbdAttestationMarkdown, sbdAttestationWarnings } from '../src/lib/sbd-attestation'
+import { readFileSync, readdirSync } from 'node:fs'
+
+describe('SBOM チェック / SbD の言語切替', () => {
+  it('SBOM チェックのラベルが言語に従う', () => {
+    const f = emptySbomForm()
+    expect(sbomChecks(f, 'en').some(c => c.label === 'Product name')).toBe(true)
+    expect(sbomChecks(f, 'ja').some(c => c.label === '製品名')).toBe(true)
+  })
+  it('SbD の英語出力に日本語が混ざらない', () => {
+    const f = defaultSbdAttestationForm('en')
+    f.items[0].checked = true
+    expect(generateSbdAttestationMarkdown(f, 'en')).not.toMatch(/[ぁ-んァ-ン一-龥]/)
+    expect(sbdAttestationWarnings(f, 'en')).toContain('Product name')
+  })
+})
+
+describe('辞書の規約', () => {
+  it('画面コードに lang === "en" の直書きを増やさない', () => {
+    const files = ['src/modes', 'src/components'].flatMap(d => readdirSync(d).map(n => `${d}/${n}`))
+    const hits = files.filter(f => /lang(\.value)? === 'en' \?/.test(readFileSync(f, 'utf8')))
+    expect(hits).toEqual([])
+  })
+})

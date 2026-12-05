@@ -227,6 +227,8 @@ export const I18N_EN: AdvisoryI18n = {
     "CWE-918": ["An SSRF vulnerability in Feature Y allows the server to send unauthorized HTTP requests to internal network services.", "ssrf"]
   },
   "vex": {
+    "importedToast": "Imported {n} items",
+    "metadataLegend": "VEX Metadata",
     "title": "Product Portfolio VEX Generator",
     "intro": "Export vulnerability investigation status across your product portfolio in CSAF 2.0 VEX format.",
     "cveLabel": "Target CVE ID (Required)",
@@ -358,8 +360,22 @@ export const I18N_EN: AdvisoryI18n = {
     "gnaConstraintNotice": "🔒 Client-Side Mode: No data or ID assignment history is stored on any server. Maintain deduplication tracking in your local Git or registry logs."
   },
   "craGuideUi": {
-    "title": "CRA (EU Cyber Resilience Act) Compliance Roadmap",
-    "subtitle": "Complete 4 steps to fulfill vulnerability management requirements under CRA Annex I for products with digital elements.",
+    "badge": "Guide for developers & SMEs",
+    "collapse": "▲ Collapse guide",
+    "expand": "▼ New here? See the CRA readiness steps",
+    "step": "Step",
+    "step1Ref": "CRA topic: vulnerability reporting contact (6)",
+    "step1Btn": "Create security.txt →",
+    "step2Ref": "CRA topic: establishing a CVD policy (5)",
+    "step2Btn": "Create a CVD policy →",
+    "step3Ref": "CRA topic: identifying components (1)",
+    "step3Btn": "Create an SBOM →",
+    "step4Ref": "CRA topic: prompt remediation and disclosure (2, 4)",
+    "btnInternal": "Tracking",
+    "btnVex": "VEX",
+    "btnAdvisory": "Advisory",
+    "title": "CRA (EU Cyber Resilience Act) Readiness Roadmap",
+    "subtitle": "Four steps toward the vulnerability handling process expected for products with digital elements (CRA Annex I). This guide is not legal advice and does not certify compliance.",
     "step1Title": "Publish Contact Channel",
     "step1Desc": "Publish RFC 9116 security.txt so security researchers can report vulnerabilities safely.",
     "step2Title": "Establish CVD Policy",
@@ -379,6 +395,16 @@ export const I18N_EN: AdvisoryI18n = {
     "generalNotes": "General Notes & Instructions|Internal verification URLs, test notes, and coordination status"
   },
   "cvdProcessUi": {
+    "resetToast": "Reset to the initial state",
+    "tabMarkdown": "Markdown progress report",
+    "tabJson": "JSON data (backup)",
+    "legendBasic": "1. Case overview",
+    "filterLabel": "Filter:",
+    "btnAllDone": "Complete all",
+    "btnAllClear": "Clear",
+    "completedDateLabel": "Completed:",
+    "notesPh": "Notes, related URLs, assignee, etc.",
+    "generalNotesPh": "Confidential information, test environments, notes from prior coordination with stakeholders, etc.",
     "title": "CVD Process Tracking & Timeline",
     "subtitle": "Manage the entire vulnerability lifecycle from intake to verification, remediation, and disclosure using interactive checklists and timelines.",
     "copyMd": "📋 Copy Markdown Progress Report",
@@ -494,6 +520,7 @@ export const I18N_EN: AdvisoryI18n = {
     }
   ],
   "sbdAttestationUi": {
+    "resetToast": "Reset completed",
     "title": "Secure by Design Minimum Evidence Attestation Generator",
     "subtitle": "Generate human-readable and machine-processable (CycloneDX 1.6 CDXA) attestation declarations for CRA compliance based on ENISA Playbook 4.13 & 4.14.",
     "noticeBadge": "🔒 Client-Side Only: Attestation data is processed locally and never transmitted to any server. Download Markdown or CycloneDX 1.6 CDXA JSON to preserve your records.",
@@ -648,5 +675,55 @@ export const I18N_EN: AdvisoryI18n = {
       ],
       "craRef": "CRA Annex I Part I (1.2.b), (1.2.d)"
     }
-  ]
+  ],
+  "sbomUi": {
+    "loadedDemo": "Loaded sample demo data",
+    "authoring": "Authoring",
+    "trySampleData": "Try sample data:",
+    "loadDemoData": "Load Demo Data",
+    "targetProductInfo": "Target Product Info",
+    "productName": "Product Name",
+    "version": "Version",
+    "productType": "Product Type",
+    "authorOrganization": "Author / Organization",
+    "componentsLegend": "Components (Software Bill of Materials)",
+    "componentNamePh": "Component Name",
+    "componentVersionPh": "Version",
+    "supplierPh": "Supplier / Vendor",
+    "bulkImportSummary": "Excel / TSV Bulk Import",
+    "pasteHeaderPh": "Name \t Version \t Supplier",
+    "vexLegend": "VEX Statements (Vulnerability Impact)",
+    "addVexStatement": "Add VEX Statement",
+    "qualityChecklist": "Quality Checklist",
+    "importedComponents": "Imported {n} components",
+    "titleShort": "SBOM / VEX"
+  },
+  "cvssUi": {
+    "invalidFormat": "Invalid CVSS vector format",
+    "apply": "Apply",
+    "scenariosTitle": "Common Vulnerability Scenarios:",
+    "scenarioRceTitle": "Unauthenticated Remote (RCE)",
+    "scenarioRceDesc": "Unauthenticated remote attacker takes full control of the system over the network.",
+    "scenarioXssTitle": "User Interaction Required (XSS)",
+    "scenarioXssDesc": "Victim performs an action (e.g. clicking a link) resulting in cross-site script execution.",
+    "scenarioAdjTitle": "Adjacent Network Only",
+    "scenarioAdjDesc": "Exploitable only from the same local subnet or Bluetooth/Wi-Fi proximity.",
+    "scenarioPrivTitle": "Local Privilege Escalation",
+    "scenarioPrivDesc": "Attacker with existing local access escalates privileges to administrative levels.",
+    "ver": "CVSS version",
+    "ver4Notice": "4.0 (not available: CSAF 2.0 does not support it)",
+    "summary": "Base score {score} ({sev}) / {vector}",
+    "remaining": "Select {n} more item(s) to get the base score and vector.",
+    "reset": "Clear all selections"
+  },
+  "out": {
+    "listSep": ", ",
+    "label": "Output",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFail": "Could not copy. Please select the text and copy it manually.",
+    "saveAs": "Save as {ext}",
+    "saved": "Saved",
+    "missing": "Missing items for this format: "
+  }
 }
