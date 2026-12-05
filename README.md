@@ -8,11 +8,140 @@
 
 [Live Demo](https://lex0xf0c.github.io/secriptorium/) | [https://lex0xf0c.github.io/secriptorium/](https://lex0xf0c.github.io/secriptorium/)
 
-[日本語](#日本語) | [English](#english) | [License](#license--ライセンス)
+[English](#english) | [日本語](#日本語) | [License](#license--ライセンス)
+
+---
+
+## English
+
+**Purpose:** Secriptorium helps people who still manage vulnerabilities, software assets and version information by hand in Excel and other spreadsheets to move, with minimal effort, to machine-readable data (CycloneDX, CSAF 2.0 VEX, security.txt and more). Paste your spreadsheet rows, review the checks, and download the result. Nothing is uploaded.
+
+A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.0 (JSON) output tab with warnings for missing items.
+
+Everything you enter is processed locally in your browser and is never transmitted to any external server. There is no backend and no database.
+
+### Features
+
+- **Vulnerability Advisory Authoring**
+  - Form inputs (situation, title, advisory ID, CVE, summary, affected products, version check, CWE, threat, countermeasure, workaround, acknowledgments, revision history, contact, etc.)
+  - Automatic standard wording depending on the situation (normal, urgent, attacks confirmed, end of support)
+  - One-click presets for standard phrasing across the major sections
+  - CWE selection (choosing one fills in description and threat templates), plus direct input for CWEs not in the list and free text when the CWE cannot be determined
+  - CVSS metric picker (with explanations) that fills in the base score automatically
+  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.0 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
+- **Graphical CVSS v3.x Calculator**
+  - Base score and severity calculations for CVSS v3.0 / v3.1
+  - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
+  - Export assessment results in Markdown and JSON formats
+- **SBOM / VEX Authoring**
+  - Bulk copy-paste import for Excel and TSV data, table editing, TSV copy
+  - Automatic PURL generation
+  - **CycloneDX 1.6 JSON** output with SBOM and VEX as separate documents
+  - Input checks and 1-click sample demo loading
+- **CSAF 2.0 VEX Authoring**
+  - Per-product status (not affected, affected, fixed, under investigation) with justification, exported as **CSAF 2.0 VEX JSON**
+- **security.txt (RFC 9116) Generator**
+  - Generate security.txt files with Contact, Expires (ISO 8601), Encryption, Acknowledgments, Preferred-Languages, and Policy fields
+  - Direct clipboard copy and `.txt` file download
+- **Coordinated Vulnerability Disclosure (CVD) Policy Generator**
+  - CVD policy templates referring to ISO/IEC 29147 and ENISA guidelines (Scope, Safe Harbor, Timeline, Preferences, etc.)
+  - Export in Markdown format
+
+### Planned Enhancements
+
+- Finish CSAF 2.0 (JSON) output in advisory mode (English output, stronger validation)
+- Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
+- Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
+- Finish multi-language (EN/JA) support. Switching works, but CSAF (advisory / VEX) and CVD process output are bilingual; some text (about 35 places, mainly the CVSS calculator and SBOM screens) is still inline in screen code (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
+- The GNA / BCP-06 mode is disabled until its quality is sufficient (its tab is shown greyed out and cannot be selected)
+- Document the CVD process, SbD evidence and CRA guide modes in this README
+
+### Notes on Output
+
+**Markdown**
+
+- Markdown syntax typed into form fields is passed through directly.
+- Advisory IDs, product names, and versions are output as formatted tables; `|` is escaped automatically and line breaks become spaces, but other syntax still takes effect inside table cells.
+- The title is a single-line field; line breaks are converted to spaces.
+- HTML tags are output as typed; how they are displayed depends on the Markdown renderer of your publishing site. This tool's own screen does not interpret them as HTML.
+
+**CSAF 2.0 (JSON)**
+
+- CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
+
+**CVSS**
+
+- CVSS v4.0 is currently not supported due to CSAF 2.0 specification constraints (planned for evaluation with CSAF 2.1).
+
+**SBOM / VEX (CycloneDX / CSAF)**
+
+- Outputs CycloneDX 1.6 JSON or CSAF 2.0 VEX JSON. Always validate with an official validator.
+- SBOM and VEX are maintained as distinct documents; the CycloneDX VEX links to SBOM components via `bom-link` (`urn:cdx:<serial>/1#<ref>`).
+- PURLs are generated from the ecosystem and the name. Anything not from a package manager is `generic`; the tool never guesses the ecosystem. Enter Maven components as `groupId:artifactId`.
+- Missing values (such as a version) are never filled in; they stay empty and are flagged by the checks.
+- Pasted text is limited to 200,000 characters and 2,000 rows per paste.
+- VEX judgments (e.g., "not affected") are the sole responsibility of the product supplier; the tool does not verify them.
+- The demo is a fictional device. CVE details are examples; check them against NVD or similar before use.
+
+**General**
+
+- **Always check the rendered result on your publishing site, or the validator output, before publishing.**
+
+### Disclaimer
+
+CVSS is owned and managed by FIRST.Org, Inc., and is used subject to FIRST's terms.
+
+This tool is designed to assist in drafting security documentation. The decision to publish, content accuracy, and CVSS scoring validity remain the sole responsibility of the user. Internal review (legal, PR, PSIRT) prior to publication is highly recommended.
+
+### Development and Deployment
+
+Built with Vite + Vue 3 + TypeScript. Automated deployment to GitHub Pages is handled via GitHub Actions (`.github/workflows/deploy.yml`).
+
+1. Navigate to Settings → Pages and set Source to "GitHub Actions".
+2. Push to the `main` branch to trigger the build and deployment workflow.
+
+The `base` path in `vite.config.ts` is derived from the repository name, so renaming the repository requires no config change.
+
+### Project Layout
+
+| Path | Role |
+| --- | --- |
+| `index.html` | Entry point (includes a strict CSP) |
+| `src/main.ts` | App bootstrap |
+| `src/App.vue` | App layout and mode switching |
+| `src/modes/AdvisoryMode.vue` | Advisory mode screen |
+| `src/modes/CvssCalculatorMode.vue` | CVSS v3.x calculator mode screen |
+| `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX mode screen |
+| `src/modes/VexMode.vue` | Dedicated CSAF 2.0 VEX mode screen |
+| `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) mode screen |
+| `src/modes/CvdPolicyMode.vue` | CVD policy mode screen |
+| `src/components/OutputPanel.vue` | Shared output panel (tabs, copy, save, warnings) |
+| `src/components/CvssPicker.vue` | CVSS metric picker (with explanations) |
+| `src/lib/cvss.ts` | CVSS v3.0 / v3.1 calculation and metric definitions |
+| `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.0 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
+| `src/lib/sbom.ts` | SBOM / CycloneDX VEX types, TSV parsing, PURL generation, CycloneDX output, checks, demo |
+| `src/lib/vex.ts` | CSAF 2.0 VEX types, TSV parsing, JSON generation and warnings |
+| `src/lib/security-txt.ts` | security.txt (RFC 9116) generation |
+| `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
+| `src/lib/i18n-ja.ts` | Japanese UI text, presets and CWE samples for advisory mode |
+| `src/lib/output.ts` | Type definition for OutputPanel |
+| `src/style.css` | Global styles (dark mode and responsive) |
+
+### Security Policy
+
+- No network requests (`connect-src 'none'` in CSP)
+- No `v-html`, no `innerHTML`
+- No inline `style` attributes, no external scripts, CDNs, or external stylesheets
+- No JSON import
+- Vue is the single runtime dependency
+
+Please report any bugs or vulnerability issues via GitHub Issues.
 
 ---
 
 ## 日本語
+
+**目的:** いまも Excel などの表計算で、脆弱性情報・ソフトウェア資産・バージョン情報を手作業で管理している方が、手軽に機械可読なデータ（CycloneDX、CSAF 2.0 VEX、security.txt など）へ移行できるよう支援します。表のコピー＆貼り付けから、チェック、ダウンロードまで、すべてブラウザの中で完結します。
 
 脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.0 (JSON) の出力タブ（試験的・警告つき）があります。
 
@@ -137,131 +266,6 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 - 実行時依存パッケージは Vue のみ
 
 不具合や脆弱性を見つけた場合は、GitHub Issue よりお知らせください。
-
----
-
-## English
-
-A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.0 (JSON) output tab with warnings for missing items.
-
-Everything you enter is processed locally in your browser and is never transmitted to any external server. There is no backend and no database.
-
-### Features
-
-- **Vulnerability Advisory Authoring**
-  - Form inputs (situation, title, advisory ID, CVE, summary, affected products, version check, CWE, threat, countermeasure, workaround, acknowledgments, revision history, contact, etc.)
-  - Automatic standard wording depending on the situation (normal, urgent, attacks confirmed, end of support)
-  - One-click presets for standard phrasing across the major sections
-  - CWE selection (choosing one fills in description and threat templates), plus direct input for CWEs not in the list and free text when the CWE cannot be determined
-  - CVSS metric picker (with explanations) that fills in the base score automatically
-  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.0 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
-- **Graphical CVSS v3.x Calculator**
-  - Base score and severity calculations for CVSS v3.0 / v3.1
-  - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
-  - Export assessment results in Markdown and JSON formats
-- **SBOM / VEX Authoring**
-  - Bulk copy-paste import for Excel and TSV data, table editing, TSV copy
-  - Automatic PURL generation
-  - **CycloneDX 1.6 JSON** output with SBOM and VEX as separate documents
-  - Input checks and 1-click sample demo loading
-- **CSAF 2.0 VEX Authoring**
-  - Per-product status (not affected, affected, fixed, under investigation) with justification, exported as **CSAF 2.0 VEX JSON**
-- **security.txt (RFC 9116) Generator**
-  - Generate security.txt files with Contact, Expires (ISO 8601), Encryption, Acknowledgments, Preferred-Languages, and Policy fields
-  - Direct clipboard copy and `.txt` file download
-- **Coordinated Vulnerability Disclosure (CVD) Policy Generator**
-  - CVD policy templates referring to ISO/IEC 29147 and ENISA guidelines (Scope, Safe Harbor, Timeline, Preferences, etc.)
-  - Export in Markdown format
-
-### Planned Enhancements
-
-- Finish CSAF 2.0 (JSON) output in advisory mode (English output, stronger validation)
-- Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
-- Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
-- Finish multi-language (EN/JA) support. Switching works, but CSAF (advisory / VEX) and CVD process output are bilingual; some text (about 35 places, mainly the CVSS calculator and SBOM screens) is still inline in screen code (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
-- The GNA / BCP-06 mode is disabled until its quality is sufficient (its tab is shown greyed out and cannot be selected)
-- Document the CVD process, SbD evidence and CRA guide modes in this README
-
-### Notes on Output
-
-**Markdown**
-
-- Markdown syntax typed into form fields is passed through directly.
-- Advisory IDs, product names, and versions are output as formatted tables; `|` is escaped automatically and line breaks become spaces, but other syntax still takes effect inside table cells.
-- The title is a single-line field; line breaks are converted to spaces.
-- HTML tags are output as typed; how they are displayed depends on the Markdown renderer of your publishing site. This tool's own screen does not interpret them as HTML.
-
-**CSAF 2.0 (JSON)**
-
-- CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
-
-**CVSS**
-
-- CVSS v4.0 is currently not supported due to CSAF 2.0 specification constraints (planned for evaluation with CSAF 2.1).
-
-**SBOM / VEX (CycloneDX / CSAF)**
-
-- Outputs CycloneDX 1.6 JSON or CSAF 2.0 VEX JSON. Always validate with an official validator.
-- SBOM and VEX are maintained as distinct documents; the CycloneDX VEX links to SBOM components via `bom-link` (`urn:cdx:<serial>/1#<ref>`).
-- PURLs are generated from the ecosystem and the name. Anything not from a package manager is `generic`; the tool never guesses the ecosystem. Enter Maven components as `groupId:artifactId`.
-- Missing values (such as a version) are never filled in; they stay empty and are flagged by the checks.
-- Pasted text is limited to 200,000 characters and 2,000 rows per paste.
-- VEX judgments (e.g., "not affected") are the sole responsibility of the product supplier; the tool does not verify them.
-- The demo is a fictional device. CVE details are examples; check them against NVD or similar before use.
-
-**General**
-
-- **Always check the rendered result on your publishing site, or the validator output, before publishing.**
-
-### Disclaimer
-
-CVSS is owned and managed by FIRST.Org, Inc., and is used subject to FIRST's terms.
-
-This tool is designed to assist in drafting security documentation. The decision to publish, content accuracy, and CVSS scoring validity remain the sole responsibility of the user. Internal review (legal, PR, PSIRT) prior to publication is highly recommended.
-
-### Development and Deployment
-
-Built with Vite + Vue 3 + TypeScript. Automated deployment to GitHub Pages is handled via GitHub Actions (`.github/workflows/deploy.yml`).
-
-1. Navigate to Settings → Pages and set Source to "GitHub Actions".
-2. Push to the `main` branch to trigger the build and deployment workflow.
-
-The `base` path in `vite.config.ts` is derived from the repository name, so renaming the repository requires no config change.
-
-### Project Layout
-
-| Path | Role |
-| --- | --- |
-| `index.html` | Entry point (includes a strict CSP) |
-| `src/main.ts` | App bootstrap |
-| `src/App.vue` | App layout and mode switching |
-| `src/modes/AdvisoryMode.vue` | Advisory mode screen |
-| `src/modes/CvssCalculatorMode.vue` | CVSS v3.x calculator mode screen |
-| `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX mode screen |
-| `src/modes/VexMode.vue` | Dedicated CSAF 2.0 VEX mode screen |
-| `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) mode screen |
-| `src/modes/CvdPolicyMode.vue` | CVD policy mode screen |
-| `src/components/OutputPanel.vue` | Shared output panel (tabs, copy, save, warnings) |
-| `src/components/CvssPicker.vue` | CVSS metric picker (with explanations) |
-| `src/lib/cvss.ts` | CVSS v3.0 / v3.1 calculation and metric definitions |
-| `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.0 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
-| `src/lib/sbom.ts` | SBOM / CycloneDX VEX types, TSV parsing, PURL generation, CycloneDX output, checks, demo |
-| `src/lib/vex.ts` | CSAF 2.0 VEX types, TSV parsing, JSON generation and warnings |
-| `src/lib/security-txt.ts` | security.txt (RFC 9116) generation |
-| `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
-| `src/lib/i18n-ja.ts` | Japanese UI text, presets and CWE samples for advisory mode |
-| `src/lib/output.ts` | Type definition for OutputPanel |
-| `src/style.css` | Global styles (dark mode and responsive) |
-
-### Security Policy
-
-- No network requests (`connect-src 'none'` in CSP)
-- No `v-html`, no `innerHTML`
-- No inline `style` attributes, no external scripts, CDNs, or external stylesheets
-- No JSON import
-- Vue is the single runtime dependency
-
-Please report any bugs or vulnerability issues via GitHub Issues.
 
 ---
 

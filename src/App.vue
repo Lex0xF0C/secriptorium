@@ -53,18 +53,18 @@ const switchMode = (mode: any) => {
         <button
           type="button"
           class="btn-lang"
-          :class="{ active: lang === 'ja' }"
-          @click="setLanguage('ja')"
-        >
-          🇯🇵 日本語
-        </button>
-        <button
-          type="button"
-          class="btn-lang"
           :class="{ active: lang === 'en' }"
           @click="setLanguage('en')"
         >
           🇬🇧 English
+        </button>
+        <button
+          type="button"
+          class="btn-lang"
+          :class="{ active: lang === 'ja' }"
+          @click="setLanguage('ja')"
+        >
+          🇯🇵 日本語
         </button>
       </div>
     </div>
