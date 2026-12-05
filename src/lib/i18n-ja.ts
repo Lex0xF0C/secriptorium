@@ -887,6 +887,9 @@ export const I18N_JA: AdvisoryI18n = {
     "copyFail": "コピーできませんでした。範囲選択して手動でコピーしてください",
     "saveAs": "{ext} で保存",
     "saved": "保存しました",
-    "missing": "この形式として足りない項目："
+    "missing": "この形式として足りない項目：",
+    "findingsHead": "CSAF 2.1 のテストを参考にした構造チェック（自己点検の補助であり、適合を保証するものではありません。公式バリデーターでも確認してください）：",
+    "mandatory": "必須",
+    "recommended": "推奨"
   }
 };

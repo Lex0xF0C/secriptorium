@@ -210,7 +210,7 @@ export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
         : undefined,
     references: refs.length ? refs : undefined,
   }
-  const cves = cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase())
+  const cves = [...new Set(cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase()))]
 
   const docNotes = []
   if (T(f.summary)) docNotes.push({ category: 'summary', title: X.noteSummary, text: T(f.summary) })

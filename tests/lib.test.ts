@@ -232,3 +232,71 @@ describe('Coverage: メタデータが違う同名の部品は別々に残す', 
     expect(cisaChecks(f, 'en').find(x => x.id === 'tool')?.status).toBe('caution')
   })
 })
+
+import { csafChecks } from '../src/lib/csaf-check'
+
+const ids = (doc: object, lang: 'en' | 'ja' = 'en') => csafChecks(doc as any, lang).map((f) => f.id)
+
+describe('CSAF 構造チェック（CSAF 2.1 のテストを参考）', () => {
+  it('完全なアドバイザリには必須の指摘が出ない', () => {
+    const f = { ...emptyForm(), title: 't', advisoryId: 'A-1', publisherName: 'P', publisherNamespace: 'https://e.example', cve: 'CVE-2025-0001, cve-2025-0001',
+      products: [{ name: 'App', version: '1.0' }], cwe: 'CWE-79 XSS', cvssVector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', fix: 'Upgrade', published: '2025-01-02' }
+    const doc = buildCsaf(f, 'en')
+    expect(doc.vulnerabilities).toHaveLength(1) // duplicate CVE is merged
+    expect(csafChecks(doc, 'en').filter((x) => x.level === 'mandatory')).toEqual([])
+  })
+  it('6.1.1 / 6.1.2 / 6.2.1 製品ID', () => {
+    const doc = {
+      product_tree: { branches: [{ category: 'vendor', name: 'v', product: { name: 'a', product_id: 'A' } }, { category: 'vendor', name: 'w', product: { name: 'a2', product_id: 'A' } }, { category: 'vendor', name: 'x', product: { name: 'b', product_id: 'B' } }] },
+      vulnerabilities: [{ cve: 'CVE-2025-0001', product_status: { known_affected: ['A', 'Z'] } }],
+    }
+    const r = ids(doc)
+    expect(r).toContain('6.1.1')
+    expect(r).toContain('6.1.2')
+    expect(r).toContain('6.2.1')
+  })
+  it('6.1.6 状態の矛盾と 6.1.23 CVE の重複', () => {
+    const tree = { branches: [{ category: 'vendor', name: 'v', product: { name: 'a', product_id: 'A' } }] }
+    const doc = { product_tree: tree, vulnerabilities: [
+      { cve: 'CVE-2025-0001', product_status: { known_affected: ['A'], fixed: ['A'] } },
+      { cve: 'CVE-2025-0001', product_status: { fixed: ['A'] } },
+    ] }
+    const r = ids(doc)
+    expect(r).toContain('6.1.6')
+    expect(r).toContain('6.1.23')
+  })
+  it('6.1.35 / 6.1.36 対策の組み合わせ', () => {
+    const tree = { branches: [{ category: 'vendor', name: 'v', product: { name: 'a', product_id: 'A' } }] }
+    const doc = { product_tree: tree, vulnerabilities: [{ cve: 'CVE-2025-0001',
+      product_status: { fixed: ['A'] },
+      remediations: [{ category: 'vendor_fix', details: 'x', product_ids: ['A'] }, { category: 'none_available', details: 'y', product_ids: ['A'] }] }] }
+    const r = ids(doc)
+    expect(r).toContain('6.1.35')
+    expect(r).toContain('6.1.36')
+  })
+  it('6.1.37 日時形式と 6.1.11 CWE', () => {
+    const doc = { document: { tracking: { initial_release_date: '2025-01-01', current_release_date: '2025-01-01T00:00:00Z', revision_history: [] } },
+      vulnerabilities: [{ cve: 'CVE-2025-0001', cwe: { id: 'CWE-079', name: 'x' }, product_status: { under_investigation: [] } }] }
+    const r = ids(doc)
+    expect(r).toContain('6.1.37')
+    expect(r).toContain('6.1.11')
+  })
+  it('VEX: 影響なしの根拠と対策が必要（推測して補わない）', () => {
+    const f = { ...emptyVexForm(), cve: 'CVE-2025-0001', publisherName: 'P', publisherNamespace: 'https://e.example', advisoryId: 'V-1',
+      products: [
+        { id: 'P1', name: 'A', version: '1', status: 'known_not_affected' as const, justification: '' as const },
+        { id: 'P2', name: 'B', version: '1', status: 'known_affected' as const, justification: '' as const },
+      ] }
+    const doc = buildCsafVex(f, 'en')
+    const r = csafChecks(doc as any, 'en')
+    expect(r.some((x) => x.id === '6.1.27.9' && x.text.includes('P1'))).toBe(true)
+    expect(r.some((x) => x.id === '6.1.27.10' && x.text.includes('P2'))).toBe(true)
+    expect(csafChecks(doc as any, 'ja').some((x) => /影響なし/.test(x.text))).toBe(true)
+    const ok = { ...f, products: [{ ...f.products[0], justification: 'vulnerable_code_not_present' as const }] }
+    expect(csafChecks(buildCsafVex(ok, 'en') as any, 'en').filter((x) => x.level === 'mandatory')).toEqual([])
+  })
+  it('壊れた入力でも例外を出さない', () => {
+    expect(() => csafChecks({} as any)).not.toThrow()
+    expect(() => csafChecks({ vulnerabilities: [null, 1, { product_status: 5 }] } as any)).not.toThrow()
+  })
+})

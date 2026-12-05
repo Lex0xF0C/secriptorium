@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from '../lib/i18n'
+import { csafChecks } from '../lib/csaf-check'
 import {
   type VexForm,
   defaultVexForm,
@@ -54,7 +55,8 @@ const importTsv = (replace = false) => {
   showToast(t.value.vex.importedToast.replace('{n}', String(products.length)))
 }
 
-const csafVexJson = computed(() => JSON.stringify(buildCsafVex(form.value, lang.value), null, 2))
+const csafVexDoc = computed(() => buildCsafVex(form.value, lang.value))
+const csafVexJson = computed(() => JSON.stringify(csafVexDoc.value, null, 2))
 const warnings = computed(() => vexWarnings(form.value, lang.value))
 
 const tabs = computed<OutputTab[]>(() => [
@@ -64,7 +66,8 @@ const tabs = computed<OutputTab[]>(() => [
     content: csafVexJson.value,
     ext: '.json',
     mime: 'application/json;charset=utf-8',
-    warnings: warnings.value
+    warnings: warnings.value,
+    findings: csafChecks(csafVexDoc.value, lang.value)
   }
 ])
 </script>

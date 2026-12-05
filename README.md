@@ -51,7 +51,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 ### Planned Enhancements
 
-- Finish CSAF 2.0 (JSON) output in advisory mode (English output, stronger validation)
+- Finish CSAF 2.0 (JSON) output in advisory mode (English output done; structural self-checks added; deciding whether to move output to CSAF 2.1)
 - Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
 - Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
 - Finish multi-language (EN/JA) support. Switching works, but CSAF (advisory / VEX) and CVD process output are bilingual; all screen text now lives in the dictionaries (the disabled GNA mode is excluded) (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
@@ -69,6 +69,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 **CSAF 2.0 (JSON)**
 
+- Both CSAF outputs also show **structural self-checks** (`src/lib/csaf-check.ts`) modelled on selected CSAF 2.1 CS01 tests: undefined or duplicate product IDs, contradicting product status, duplicate CVE items, CWE and date-time formats, remediation/flag references, prohibited remediation combinations, and the VEX needs (an impact statement for not-affected products, a remediation for affected ones). The output itself is still CSAF 2.0. This covers a small subset, does not validate the JSON schema, and is not a conformance claim.
 - CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
 
 **CVSS**

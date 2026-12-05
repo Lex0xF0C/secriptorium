@@ -783,6 +783,9 @@ export const I18N_EN: AdvisoryI18n = {
     "copyFail": "Could not copy. Please select the text and copy it manually.",
     "saveAs": "Save as {ext}",
     "saved": "Saved",
-    "missing": "Missing items for this format: "
+    "missing": "Missing items for this format: ",
+    "findingsHead": "Structural checks drawn from CSAF 2.1 tests (a self-check aid, not a conformance claim; validate with an official validator): ",
+    "mandatory": "mandatory",
+    "recommended": "recommended"
   }
 }

@@ -6,5 +6,6 @@ export interface OutputTab {
   content: string // 表示・コピー・保存する本文
   ext: string // 保存時の拡張子（例: '.md'）
   mime: string // 保存時の MIME タイプ
+  findings?: { id: string; level: 'mandatory' | 'recommended'; text: string }[] // structural self-check results (CSAF)
   warnings?: string[] // 足りない項目の名前（あれば警告として表示）
 }

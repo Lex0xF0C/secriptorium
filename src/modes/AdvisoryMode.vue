@@ -5,6 +5,7 @@ import OutputPanel from '../components/OutputPanel.vue'
 import type { OutputTab } from '../lib/output'
 import CvssPicker from '../components/CvssPicker.vue'
 import { cvssSummary } from '../lib/cvss'
+import { csafChecks } from '../lib/csaf-check'
 import { buildCsaf, csafWarnings, type AdvisoryForm } from '../lib/advisory'
 
 const { lang, t } = useI18n()
@@ -250,6 +251,8 @@ const markdownOutput = computed(() => {
 })
 
 // OutputPanel に渡す OutputTab 定義（CSAF 2.0 JSON とバリデーション警告を組み込み）
+const csafDoc = computed(() => buildCsaf(formObject.value, lang.value))
+
 const tabs = computed<OutputTab[]>(() => [
   {
     id: 'markdown',
@@ -261,10 +264,11 @@ const tabs = computed<OutputTab[]>(() => [
   {
     id: 'csaf',
     label: 'CSAF 2.0 (JSON)',
-    content: JSON.stringify(buildCsaf(formObject.value, lang.value), null, 2),
+    content: JSON.stringify(csafDoc.value, null, 2),
     ext: '.json',
     mime: 'application/json;charset=utf-8',
-    warnings: csafWarnings(formObject.value, lang.value)
+    warnings: csafWarnings(formObject.value, lang.value),
+    findings: csafChecks(csafDoc.value, lang.value)
   }
 ])
 </script>

@@ -56,6 +56,14 @@ function download() {
     <p v-if="active.warnings && active.warnings.length" class="warn">
       {{ outTexts.missing }}{{ active.warnings.join(outTexts.listSep) }}
     </p>
+    <div v-if="active.findings && active.findings.length" class="findings">
+      <p class="warn">{{ outTexts.findingsHead }}</p>
+      <ul>
+        <li v-for="(f, i) in active.findings" :key="i" :class="f.level">
+          [{{ f.id }}, {{ f.level === 'mandatory' ? outTexts.mandatory : outTexts.recommended }}] {{ f.text }}
+        </li>
+      </ul>
+    </div>
     <div class="bar">
       <button type="button" class="primary" @click="copy">{{ outTexts.copy }}</button>
       <button type="button" @click="download">{{ outTexts.saveAs.replace('{ext}', active.ext) }}</button>
@@ -64,3 +72,8 @@ function download() {
     <pre>{{ active.content }}</pre>
   </section>
 </template>
+
+<style scoped>
+.findings ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 0.85rem; }
+.findings li.mandatory { color: var(--warn); }
+</style>

@@ -253,7 +253,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
     .filter((l) => /^https?:\/\//.test(l))
     .map((url) => ({ url, summary: url, category: 'external' }))
 
-  const cves = cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase())
+  const cves = [...new Set(cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase()))]
 
   // 1. 製品名 (p.name) ごとにグループ化する
   const productGroupMap = new Map<string, typeof prodWithIds>()
