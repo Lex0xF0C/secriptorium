@@ -712,7 +712,7 @@ export const I18N_EN: AdvisoryI18n = {
     "depPastePh": "Component\tVersion\tDepends On\tDepends On Version",
     "importedDeps": "Recorded {n} dependency relationships",
     "cisaLegend": "CISA 2026 minimum elements: self-check",
-    "cisaIntro": "A self-check aid based on secondary reports of the CISA document. It is not a conformance test or certification, and the official PDF could not be read when this list was made.",
+    "cisaIntro": "A self-check aid based on the CISA \"2026 Minimum Elements for a Software Bill of Materials (SBOM)\" (version 2.1, 29 July 2026). The document uses \"should\" language and is not compliance advice; this panel is not a conformance test or certification.",
     "groupSbom": "SBOM-level data",
     "groupComponent": "Component-level data",
     "groupPractice": "Practices and processes",

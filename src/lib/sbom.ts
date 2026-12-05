@@ -250,7 +250,7 @@ const PARSE_TEXT = {
     tooLong: (n: number) => `入力が長すぎるため、先頭の ${n} 文字だけを読み取りました。`,
     tooMany: (n: number) => `行数が多いため、先頭の ${n} 行だけを読み取りました。`,
     noName: (n: number) => `名前が空の行を ${n} 行、読み飛ばしました。`,
-    dup: (n: number) => `名前とバージョンが同じ行を ${n} 行、読み飛ばしました。`,
+    dup: (n: number) => `すべての項目が同じ行を ${n} 行、読み飛ばしました（メタデータが違う同名の部品は、別々の実体として残します）。`,
     badHashAlg: (n: number) => `ハッシュのアルゴリズムとして読み取れない値が ${n} 行あり、ハッシュを空にしました。`,
     badEco: (n: number) => `エコシステムとして読み取れない値が ${n} 行あり、generic にしました。`,
     badType: (n: number) => `種別として読み取れない値が ${n} 行あり、library にしました。`,
@@ -265,7 +265,7 @@ const PARSE_TEXT = {
     tooLong: (n: number) => `The input is too long; only the first ${n} characters were read.`,
     tooMany: (n: number) => `Too many rows; only the first ${n} rows were read.`,
     noName: (n: number) => `Skipped ${n} row(s) with an empty name.`,
-    dup: (n: number) => `Skipped ${n} row(s) with the same name and version.`,
+    dup: (n: number) => `Skipped ${n} fully identical row(s) (the same component with different metadata is kept as a separate instance).`,
     badHashAlg: (n: number) => `${n} row(s) had a hash algorithm that could not be read; the hash was left empty.`,
     badEco: (n: number) => `${n} row(s) had an ecosystem that could not be read; set to generic.`,
     badType: (n: number) => `${n} row(s) had a type that could not be read; set to library.`,
@@ -322,7 +322,9 @@ export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
     const name = col(r, 'name')
     if (!name) { noName++; continue }
     const version = norm(col(r, 'version'))
-    const key = `${name.toLowerCase()}\t${version}`
+    // Only fully identical rows count as duplicates: the same component with different metadata
+    // (supplier, license, hash...) is a separate instance and is kept (CISA 2026 "Coverage").
+    const key = (['name', 'version', 'supplier', 'ecosystem', 'type', 'license', 'hashAlg', 'hash', 'cpe'] as Field[]).map((f) => norm(col(r, f)).toLowerCase()).join('\t')
     if (seen.has(key)) { dup++; continue }
     seen.add(key)
     const eco = norm(col(r, 'ecosystem')).toLowerCase()

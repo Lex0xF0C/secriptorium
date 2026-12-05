@@ -23,8 +23,12 @@ export const HASH_ALGS = {
 } as const
 export type HashAlg = keyof typeof HASH_ALGS
 
-/** Algorithms that are considered weak for integrity purposes (accepted, but flagged). */
-export const WEAK_HASH_ALGS: readonly HashAlg[] = ['SHA-1', 'MD5']
+/**
+ * Algorithms flagged for a second look: weak (MD5, SHA-1) or not on NIST's approved hash list (BLAKE3).
+ * The CISA 2026 document asks for an algorithm "approved by a relevant authority, such as NIST".
+ * They are accepted, never rejected.
+ */
+export const WEAK_HASH_ALGS: readonly HashAlg[] = ['SHA-1', 'MD5', 'BLAKE3']
 
 export function isHashAlg(s: string): s is HashAlg {
   return Object.prototype.hasOwnProperty.call(HASH_ALGS, s)
@@ -106,7 +110,8 @@ export function isCpe(s: string): boolean {
 
 // ---- Generation context ----------------------------------------------------
 
-// The 2026 CISA elements describe the lifecycle point at which the SBOM was generated.
+// The 2026 CISA document names "before build", "build" and "after build" as general references
+// and also accepts more specific lifecycle identifiers (which this tool does not offer).
 export const GENERATION_CONTEXTS = ['before_build', 'build', 'after_build'] as const
 export type GenerationContext = (typeof GENERATION_CONTEXTS)[number]
 

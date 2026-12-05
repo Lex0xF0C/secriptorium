@@ -220,3 +220,15 @@ describe('SBOM 最小要素（CISA 2026）', () => {
     expect(c.find(x => x.id === 'coverage')?.status).toBe('caution')
   })
 })
+
+describe('Coverage: メタデータが違う同名の部品は別々に残す', () => {
+  it('完全に同じ行だけ除く', () => {
+    const r = parseComponents('Name\tVersion\tSupplier\nx\t1\tA\nx\t1\tB\nx\t1\tB', 'en')
+    expect(r.components).toHaveLength(2)
+    expect(r.warnings).toHaveLength(1)
+  })
+  it('収集ツールのバージョンが空なら「要確認」', () => {
+    const f = demoSbomForm('en'); f.sourceToolName = 'scanner'; f.sourceToolVersion = ''
+    expect(cisaChecks(f, 'en').find(x => x.id === 'tool')?.status).toBe('caution')
+  })
+})

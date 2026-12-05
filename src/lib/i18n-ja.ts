@@ -816,7 +816,7 @@ export const I18N_JA: AdvisoryI18n = {
     "depPastePh": "部品名\tバージョン\t依存先の部品名\t依存先のバージョン",
     "importedDeps": "{n} 件の依存関係を記録しました",
     "cisaLegend": "CISA 2026 最小要素：自己点検",
-    "cisaIntro": "CISA 文書に関する二次的な報告に基づく、自己点検の補助です。適合の試験や認証ではありません。この一覧を作った時点では、公式の PDF を読むことができませんでした。",
+    "cisaIntro": "CISA 等の「2026 Minimum Elements for a Software Bill of Materials (SBOM)」（バージョン 2.1、2026年7月29日）に基づく自己点検の補助です。文書は「should」の表現で、コンプライアンスの助言ではありません。この一覧は、適合の試験でも認証でもありません。",
     "groupSbom": "SBOM 全体の項目",
     "groupComponent": "部品ごとの項目",
     "groupPractice": "運用・プロセス",
