@@ -76,3 +76,18 @@ describe('CSAF / VEX の言語切替', () => {
     expect(buildCsafVex(f, 'en').document.lang).toBe('en')
   })
 })
+
+import { defaultCvdProcessForm, generateCvdProcessMarkdown, cvdProcessWarnings } from '../src/lib/cvd-process'
+
+describe('CVDプロセス: 言語切替', () => {
+  it('英語ではフェーズも出力も英語になる', () => {
+    const f = defaultCvdProcessForm('en')
+    const md = generateCvdProcessMarkdown(f, 'en')
+    expect(md).toContain('CVD Process Progress Report')
+    expect(md).not.toMatch(/[ぁ-んァ-ン]/)
+    expect(cvdProcessWarnings(f, 'en')).toContain('Advisory ID / CVE ID')
+  })
+  it('日本語は従来どおり', () => {
+    expect(generateCvdProcessMarkdown(defaultCvdProcessForm('ja'), 'ja')).toContain('CVD プロセス管理進捗レポート')
+  })
+})

@@ -1,4 +1,33 @@
 import { I18N_JA } from './i18n-ja'
+import { I18N_EN } from './i18n-en'
+
+type Lang = 'ja' | 'en'
+
+// Markdown レポートと警告の文言（言語別）
+const TX = {
+  ja: {
+    wId: '管理番号 / CVE ID', wTitle: '脆弱性件名・タイトル', wRecv: '報告受領日',
+    unset: '（未設定）', noTitle: '（タイトル未入力）', empty: '（未入力）', noDate: '日付未記録',
+    h1: 'CVD プロセス管理進捗レポート', caseTitle: '案件タイトル', h2a: '1. 案件基本情報',
+    item: '項目', content: '内容', rId: '管理番号 / CVE ID', rTitle: '脆弱性件名', rReporter: '報告者',
+    rAssignee: '担当者 (PSIRT/Dev)', rRecv: '報告受領日', rTarget: '目標公開日 (エンバーゴ)', rProgress: '全体進捗率',
+    stepsDone: (c: number, t: number) => `${c} / ${t} ステップ完了`, progress: '進捗状況',
+    h2b: '2. タイムラインと完了実績', none: '_（完了したマイルストーンはまだありません）_', note: '補足',
+    h2c: '3. 対応フェーズ別チェックリスト詳細', doneOn: '完了日', memo: 'メモ', h2d: '4. 全体備考・特記事項',
+    footer: '* 本進捗レポートは Secriptorium CVDプロセス管理ツール（完全ブラウザ完結型）にて動的生成されました。',
+  },
+  en: {
+    wId: 'Advisory ID / CVE ID', wTitle: 'Vulnerability title', wRecv: 'Report received date',
+    unset: '(not set)', noTitle: '(no title)', empty: '(not entered)', noDate: 'date not recorded',
+    h1: 'CVD Process Progress Report', caseTitle: 'Case title', h2a: '1. Case Overview',
+    item: 'Item', content: 'Details', rId: 'Advisory ID / CVE ID', rTitle: 'Vulnerability title', rReporter: 'Reporter',
+    rAssignee: 'Assignee (PSIRT/Dev)', rRecv: 'Report received date', rTarget: 'Target release date (embargo)', rProgress: 'Overall progress',
+    stepsDone: (c: number, t: number) => `${c} / ${t} steps completed`, progress: 'Progress',
+    h2b: '2. Timeline and Completed Milestones', none: '_(No milestones completed yet)_', note: 'Note',
+    h2c: '3. Checklist Details by Phase', doneOn: 'completed', memo: 'Memo', h2d: '4. General Notes',
+    footer: '* This progress report was generated dynamically in the browser by the Secriptorium CVD process tool.',
+  },
+} as const
 
 export interface CvdProcessItem {
   id: string
@@ -28,13 +57,12 @@ export interface CvdProcessForm {
 }
 
 /** 初期フォーム状態の構築 */
-// TODO(P1): 以下の lang は受け取るが未使用（英語対応は未実装）
-export function defaultCvdProcessForm(_lang: 'ja' | 'en' = 'ja'): CvdProcessForm {
+export function defaultCvdProcessForm(lang: Lang = 'ja'): CvdProcessForm {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 
-  const phasesDef = I18N_JA.cvdProcessPhases || [
+  const phasesDef = (lang === 'en' ? I18N_EN : I18N_JA).cvdProcessPhases || [
     {
       id: 'phase1',
       title: '1. 受領・初動対応 (Reception & Initial Response)',
@@ -123,22 +151,24 @@ export function calculateProgress(form: CvdProcessForm): { total: number; comple
 }
 
 /** 入力警告チェック */
-export function cvdProcessWarnings(form: CvdProcessForm, _lang: 'ja' | 'en' = 'ja'): string[] {
+export function cvdProcessWarnings(form: CvdProcessForm, lang: Lang = 'ja'): string[] {
   const w: string[] = []
-  if (!form.cveId.trim()) w.push('管理番号 / CVE ID')
-  if (!form.title.trim()) w.push('脆弱性件名・タイトル')
-  if (!form.receivedDate.trim()) w.push('報告受領日')
+  const X = TX[lang]
+  if (!form.cveId.trim()) w.push(X.wId)
+  if (!form.title.trim()) w.push(X.wTitle)
+  if (!form.receivedDate.trim()) w.push(X.wRecv)
   return w
 }
 
 /** Markdown 進捗レポートの自動生成 */
-export function generateCvdProcessMarkdown(form: CvdProcessForm, _lang: 'ja' | 'en' = 'ja'): string {
-  const cve = form.cveId.trim() || '（未設定）'
-  const title = form.title.trim() || '（タイトル未入力）'
-  const reporter = form.reporter.trim() || '（未入力）'
-  const assignee = form.assignee.trim() || '（未入力）'
-  const received = form.receivedDate.trim() || '（未入力）'
-  const targetDate = form.targetReleaseDate.trim() || '（未設定）'
+export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'ja'): string {
+  const X = TX[lang]
+  const cve = form.cveId.trim() || X.unset
+  const title = form.title.trim() || X.noTitle
+  const reporter = form.reporter.trim() || X.empty
+  const assignee = form.assignee.trim() || X.empty
+  const received = form.receivedDate.trim() || X.empty
+  const targetDate = form.targetReleaseDate.trim() || X.unset
 
   const { total, completed, percent } = calculateProgress(form)
 
@@ -147,25 +177,25 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, _lang: 'ja' | '
   const progressBar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength)
 
   const lines: string[] = [
-    `# CVD プロセス管理進捗レポート: ${cve}`,
+    `# ${X.h1}: ${cve}`,
     '',
-    `**案件タイトル**: ${title}`,
+    `**${X.caseTitle}**: ${title}`,
     '',
-    '## 1. 案件基本情報',
+    `## ${X.h2a}`,
     '',
-    `| 項目 | 内容 |`,
+    `| ${X.item} | ${X.content} |`,
     `| --- | --- |`,
-    `| **管理番号 / CVE ID** | \`${cve}\` |`,
-    `| **脆弱性件名** | ${title} |`,
-    `| **報告者** | ${reporter} |`,
-    `| **担当者 (PSIRT/Dev)** | ${assignee} |`,
-    `| **報告受領日** | ${received} |`,
-    `| **目標公開日 (エンバーゴ)** | ${targetDate} |`,
-    `| **全体進捗率** | **${percent}%** (${completed} / ${total} ステップ完了) |`,
+    `| **${X.rId}** | \`${cve}\` |`,
+    `| **${X.rTitle}** | ${title} |`,
+    `| **${X.rReporter}** | ${reporter} |`,
+    `| **${X.rAssignee}** | ${assignee} |`,
+    `| **${X.rRecv}** | ${received} |`,
+    `| **${X.rTarget}** | ${targetDate} |`,
+    `| **${X.rProgress}** | **${percent}%** (${X.stepsDone(completed, total)}) |`,
     '',
-    `**進捗状況**: \`[${progressBar}]\` ${percent}%`,
+    `**${X.progress}**: \`[${progressBar}]\` ${percent}%`,
     '',
-    '## 2. タイムラインと完了実績',
+    `## ${X.h2b}`,
     ''
   ]
 
@@ -184,19 +214,19 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, _lang: 'ja' | '
   })
 
   if (completedItems.length === 0) {
-    lines.push('_（完了したマイルストーンはまだありません）_', '')
+    lines.push(X.none, '')
   } else {
     completedItems.forEach((item) => {
       let lineStr = `- **[${item.date}]** ${item.title} _(${item.phaseTitle})_`
       if (item.notes) {
-        lineStr += `\n  - 補足: ${item.notes}`
+        lineStr += `\n  - ${X.note}: ${item.notes}`
       }
       lines.push(lineStr)
     })
     lines.push('')
   }
 
-  lines.push('## 3. 対応フェーズ別チェックリスト詳細', '')
+  lines.push(`## ${X.h2c}`, '')
 
   form.phases.forEach((phase) => {
     lines.push(`### ${phase.title}`)
@@ -206,24 +236,24 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, _lang: 'ja' | '
 
     phase.items.forEach((item) => {
       const checkMark = item.completed ? '[x]' : '[ ]'
-      const dateStr = item.completedDate.trim() ? ` (完了日: ${item.completedDate.trim()})` : ''
+      const dateStr = item.completedDate.trim() ? ` (${X.doneOn}: ${item.completedDate.trim()})` : ''
       lines.push(`- ${checkMark} **${item.title}**${dateStr}`)
       lines.push(`  ${item.description}`)
       if (item.notes.trim()) {
-        lines.push(`  - 📝 メモ: ${item.notes.trim()}`)
+        lines.push(`  - 📝 ${X.memo}: ${item.notes.trim()}`)
       }
     })
     lines.push('')
   })
 
   if (form.generalNotes.trim()) {
-    lines.push('## 4. 全体備考・特記事項', '')
+    lines.push(`## ${X.h2d}`, '')
     lines.push(form.generalNotes.trim(), '')
   }
 
   lines.push(
     '---',
-    '* 本進捗レポートは Secriptorium CVDプロセス管理ツール（完全ブラウザ完結型）にて動的生成されました。',
+    X.footer,
     ''
   )
 
