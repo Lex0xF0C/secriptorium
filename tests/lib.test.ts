@@ -145,3 +145,24 @@ describe('Excel からの取り込み', () => {
     expect(r.statements[0].justification).toBe('')
   })
 })
+
+import { parseVexProducts } from '../src/lib/vex'
+
+describe('CSAF VEX の貼り付け（推測しない）', () => {
+  it('状態が空・不明なら「調査中」。「影響なし」を勝手に補わない', () => {
+    const r = parseVexProducts('foo\t1.0\t\nbar\t2.0\tmaybe', 'en')
+    expect(r.products.map(p => p.status)).toEqual(['under_investigation', 'under_investigation'])
+    expect(r.products.every(p => p.justification === '')).toBe(true)
+  })
+  it('not affected を affected と取り違えない', () => {
+    const r = parseVexProducts('a\t1\tnot affected\tvulnerable_code_not_present\nb\t1\tunaffected\nc\t1\taffected\nd\t1\t影響なし', 'en')
+    expect(r.products.map(p => p.status)).toEqual(['known_not_affected', 'known_not_affected', 'known_affected', 'known_not_affected'])
+    expect(r.products[0].justification).toBe('vulnerable_code_not_present')
+    expect(r.warnings.some(w => w.includes('justification'))).toBe(true)
+  })
+  it('理由のない「影響なし」は警告される', () => {
+    const f = emptyVexForm()
+    f.products = [{ name: 'a', version: '1', status: 'known_not_affected', justification: '' }]
+    expect(vexWarnings(f, 'en').some(w => w.includes('without a justification'))).toBe(true)
+  })
+})

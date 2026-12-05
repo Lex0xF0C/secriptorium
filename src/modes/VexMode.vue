@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n'
 import {
   type VexForm,
   defaultVexForm,
-  parseTsvVexProducts,
+  parseVexProducts,
   buildCsafVex,
   vexWarnings
 } from '../lib/vex'
@@ -31,8 +31,8 @@ const addProduct = () => {
     id: Math.random().toString(36).substring(2, 9),
     name: '',
     version: '',
-    status: 'known_not_affected',
-    justification: 'vulnerable_code_not_present',
+    status: 'under_investigation',
+    justification: '',
     impactDetail: ''
   })
 }
@@ -41,14 +41,17 @@ const removeProduct = (idx: number) => {
   form.value.products.splice(idx, 1)
 }
 
-const importTsv = () => {
+const importWarnings = ref<string[]>([])
+
+const importTsv = (replace = false) => {
   if (!pasteText.value.trim()) return
-  const parsed = parseTsvVexProducts(pasteText.value)
-  if (parsed.length > 0) {
-    form.value.products.push(...parsed)
-    pasteText.value = ''
-    showToast(t.value.vex.importedToast.replace('{n}', String(parsed.length)))
-  }
+  const { products, warnings: pw } = parseVexProducts(pasteText.value, lang.value)
+  importWarnings.value = pw
+  if (products.length === 0) return
+  if (replace) form.value.products = products.map((p, i) => ({ ...p, id: p.id || String(i + 1) }))
+  else form.value.products.push(...products)
+  pasteText.value = ''
+  showToast(t.value.vex.importedToast.replace('{n}', String(products.length)))
 }
 
 const csafVexJson = computed(() => JSON.stringify(buildCsafVex(form.value, lang.value), null, 2))
@@ -145,9 +148,15 @@ const tabs = computed<OutputTab[]>(() => [
         <div v-else class="paste-mode-wrap">
           <p class="hint">{{ t.vex?.pasteGuideIntro }}</p>
           <textarea v-model="pasteText" rows="5" :placeholder="t.vex?.pastePh"></textarea>
-          <button type="button" class="primary btn-import" @click="importTsv">
+          <button type="button" class="primary btn-import" @click="importTsv(false)">
             {{ t.vex?.btnImportAppend }}
           </button>
+          <button type="button" class="btn-import" @click="importTsv(true)">
+            {{ t.vex?.btnImportReplace }}
+          </button>
+          <ul v-if="importWarnings.length" class="import-warnings">
+            <li v-for="(w, i) in importWarnings" :key="i">⚠️ {{ w }}</li>
+          </ul>
         </div>
       </fieldset>
     </section>
@@ -158,6 +167,7 @@ const tabs = computed<OutputTab[]>(() => [
 
 <style scoped>
 .sub-intro { margin: 0 0 16px; color: var(--sub); font-size: 0.9rem; }
+.import-warnings { list-style: none; margin: 8px 0 0; padding: 0; color: var(--warn); font-weight: 600; font-size: 0.88rem; }
 .toast-bar { margin-bottom: 12px; }
 .toast-text { color: var(--accent); font-weight: 600; }
 .section-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }

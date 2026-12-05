@@ -49,7 +49,7 @@ export function emptyVexForm(): VexForm {
     published: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
     summary: '',
     products: [
-      { id: '1', name: '', version: '', status: 'known_not_affected', justification: 'vulnerable_code_not_present', actionCategory: 'impact', detail: '' }
+      { id: '1', name: '', version: '', status: 'under_investigation', justification: '', actionCategory: 'impact', detail: '' }
     ],
     refs: '',
     contact: '',
@@ -65,10 +65,18 @@ const VEX_TEXT = {
   ja: {
     cve: '対象CVE番号（CVE-YYYY-NNNN 形式）', trackingId: '管理番号（tracking.id）', pubName: '発行者名',
     pubUrl: '発行者のURL（https:// で始まる）', published: '公開日', product: '対象製品とバージョン', summary: '概要',
+    noJust: (n: number) => `「影響なし」なのに理由（justification）がない製品：${n} 件`,
+    noRows: '有効な製品データが検出できませんでした。タブ区切り（TSV）形式になっているか確認してください。',
+    badStatus: (n: number) => `状態として読み取れない値が ${n} 行あり、「調査中」にしました。`,
+    noJustRows: (n: number) => `「影響なし」で理由が読み取れない行が ${n} 行あります（理由は補っていません。確認してください）。`,
   },
   en: {
     cve: 'Target CVE ID (format: CVE-YYYY-NNNN)', trackingId: 'Advisory ID (tracking.id)', pubName: 'Publisher name',
     pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date', product: 'Target product and version', summary: 'Summary',
+    noJust: (n: number) => `Products marked "not affected" without a justification: ${n}`,
+    noRows: 'No valid product rows were found. Check that the data is tab-separated (TSV).',
+    badStatus: (n: number) => `${n} row(s) had a status that could not be read; set to "under investigation".`,
+    noJustRows: (n: number) => `${n} "not affected" row(s) have no readable justification (none was filled in; please check).`,
   },
 } as const
 
@@ -84,15 +92,20 @@ export function vexWarnings(f: VexForm, lang: 'ja' | 'en' = 'ja'): string[] {
   if (!/^https?:\/\//.test(T(f.publisherNamespace))) w.push(X.pubUrl)
   if (!T(f.published)) w.push(X.published)
   if (!f.products.some((p) => T(p.name) && T(p.version))) w.push(X.product)
+  const noJust = f.products.filter((p) => (T(p.name) || T(p.version)) && p.status === 'known_not_affected' && !p.justification).length
+  if (noJust) w.push(X.noJust(noJust))
 
   return w
 }
 
 /** Excel / スプレッドシートからの TSV パース */
-export function parseVexProducts(text: string): { products: VexProduct[]; warnings: string[] } {
+export function parseVexProducts(text: string, lang: 'ja' | 'en' = 'ja'): { products: VexProduct[]; warnings: string[] } {
+  const X = VEX_TEXT[lang]
   const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
   const products: VexProduct[] = []
   const warnings: string[] = []
+  let badStatus = 0
+  let noJustRows = 0
 
   rawLines.forEach((line, idx) => {
     if (idx === 0 && /^(製品|プロダクト|Product|Name|名称)\b/i.test(line)) {
@@ -108,21 +121,16 @@ export function parseVexProducts(text: string): { products: VexProduct[]; warnin
     const rawJust = cols[3] || ''
     const detail = cols[4] || cols.slice(3).join(' ')
 
-    let status: VexStatus = 'known_not_affected'
-    const sLower = rawStatus.toLowerCase()
-    if (sLower.includes('affected') || sLower.includes('影響あり') || sLower.includes('対象')) {
-      if (sLower.includes('not') || sLower.includes('影響なし') || sLower.includes('対象外')) {
-        status = 'known_not_affected'
-      } else {
-        status = 'known_affected'
-      }
-    } else if (sLower.includes('fixed') || sLower.includes('修正') || sLower.includes('対応済')) {
-      status = 'fixed'
-    } else if (sLower.includes('investigation') || sLower.includes('調査') || sLower.includes('確認中')) {
-      status = 'under_investigation'
-    }
+    // Order matters: "not affected" must be tested before "affected". Unreadable values are never guessed.
+    let status: VexStatus = 'under_investigation'
+    const sLower = rawStatus.normalize('NFKC').toLowerCase()
+    if (/not[\s_-]*affected|unaffected|影響なし|影響無し|対象外|該当なし/.test(sLower)) status = 'known_not_affected'
+    else if (/investigat|調査|確認中/.test(sLower)) status = 'under_investigation'
+    else if (/fixed|resolved|修正|対応済/.test(sLower)) status = 'fixed'
+    else if (/affected|影響あり|影響有り|対象|該当/.test(sLower)) status = 'known_affected'
+    else if (rawStatus) badStatus++
 
-    let justification: VexJustification = status === 'known_not_affected' ? 'vulnerable_code_not_present' : ''
+    let justification: VexJustification = ''
     const jLower = rawJust.toLowerCase()
     if (jLower.includes('not_in_execute_path') || jLower.includes('実行パス') || jLower.includes('経路')) {
       justification = 'vulnerable_code_not_in_execute_path'
@@ -134,13 +142,11 @@ export function parseVexProducts(text: string): { products: VexProduct[]; warnin
       justification = 'vulnerable_code_not_present'
     }
 
-    // デフォルトの分類設定
-    let actionCategory: VexActionCategory = 'impact'
-    if (status === 'fixed') {
-      actionCategory = 'vendor_fix'
-    } else if (status === 'known_affected') {
-      actionCategory = 'workaround'
-    }
+    if (status === 'known_not_affected' && !justification) noJustRows++
+    if (status !== 'known_not_affected') justification = ''
+
+    // Default classification: only "fixed" is treated as a vendor fix; the rest stays a plain impact note.
+    const actionCategory: VexActionCategory = status === 'fixed' ? 'vendor_fix' : 'impact'
 
     products.push({
       name,
@@ -153,14 +159,16 @@ export function parseVexProducts(text: string): { products: VexProduct[]; warnin
   })
 
   if (products.length === 0 && rawLines.length > 0) {
-    warnings.push('有効な製品データが検出できませんでした。タブ区切り（TSV）形式になっているか確認してください。')
+    warnings.push(X.noRows)
   }
+  if (badStatus) warnings.push(X.badStatus(badStatus))
+  if (noJustRows) warnings.push(X.noJustRows(noJustRows))
 
   return { products, warnings }
 }
 
-export function parseTsvVexProducts(text: string): VexProduct[] {
-  return parseVexProducts(text).products
+export function parseTsvVexProducts(text: string, lang: 'ja' | 'en' = 'ja'): VexProduct[] {
+  return parseVexProducts(text, lang).products
 }
 
 export function toVexTsv(products: VexProduct[]): string {
