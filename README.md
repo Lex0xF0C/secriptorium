@@ -14,9 +14,9 @@
 
 ## English
 
-**Purpose:** Secriptorium helps people who still manage vulnerabilities, software assets and version information by hand in Excel and other spreadsheets to move, with minimal effort, to machine-readable data (CycloneDX, CSAF 2.0 VEX, security.txt and more). Paste your spreadsheet rows, review the checks, and download the result. Nothing is uploaded.
+**Purpose:** Secriptorium helps people who still manage vulnerabilities, software assets and version information by hand in Excel and other spreadsheets to move, with minimal effort, to machine-readable data (CycloneDX, CSAF 2.1 VEX, security.txt and more). Paste your spreadsheet rows, review the checks, and download the result. Nothing is uploaded.
 
-A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.0 (JSON) output tab with warnings for missing items.
+A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.1 (JSON) output tab with warnings for missing items.
 
 Everything you enter is processed locally in your browser and is never transmitted to any external server. There is no backend and no database.
 
@@ -28,7 +28,7 @@ Everything you enter is processed locally in your browser and is never transmitt
   - One-click presets for standard phrasing across the major sections
   - CWE selection (choosing one fills in description and threat templates), plus direct input for CWEs not in the list and free text when the CWE cannot be determined
   - CVSS metric picker (with explanations) that fills in the base score automatically
-  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.0 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
+  - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.1 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
 - **Graphical CVSS v3.x Calculator**
   - Base score and severity calculations for CVSS v3.0 / v3.1
   - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
@@ -40,8 +40,8 @@ Everything you enter is processed locally in your browser and is never transmitt
   - Fields for the CISA 2026 SBOM minimum elements: SBOM version, generation context, license, hash (value and algorithm), CPE, direct dependency and dependency relationships, plus explicit "unknown" / "withheld" marks. A self-check panel lists what is met, missing or not possible here, and shows where the specification is ambiguous and what a browser-only tool cannot do (discover components, sign, verify hashes). It is a self-check aid, not a conformance test. The element list follows the CISA "2026 Minimum Elements for a Software Bill of Materials (SBOM)" (version 2.1, 29 July 2026), which says it is not compliance, regulatory or legal advice.
   - **CycloneDX 1.6 JSON** output with SBOM and VEX as separate documents
   - Input checks and 1-click sample demo loading
-- **CSAF 2.0 VEX Authoring**
-  - Per-product status (not affected, affected, fixed, under investigation) with justification, exported as **CSAF 2.0 VEX JSON**
+- **CSAF 2.1 VEX Authoring**
+  - Per-product status (not affected, affected, fixed, under investigation) with justification, exported as **CSAF 2.1 VEX JSON**
 - **security.txt (RFC 9116) Generator**
   - Generate security.txt files with Contact, Expires (ISO 8601), Encryption, Acknowledgments, Preferred-Languages, and Policy fields
   - Direct clipboard copy and `.txt` file download
@@ -51,8 +51,8 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 ### Planned Enhancements
 
-- Finish CSAF 2.0 (JSON) output in advisory mode (English output done; structural self-checks added; deciding whether to move output to CSAF 2.1)
-- Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
+- Finish CSAF 2.1 (JSON) output in advisory mode (English output and structural self-checks done; CSAF 2.1 output is in place)
+- Enhanced validation checks against the CSAF 2.1 and CycloneDX schemas (CVSS v4.0 for CSAF 2.1 is also open)
 - Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
 - Finish multi-language (EN/JA) support. Switching works, but CSAF (advisory / VEX) and CVD process output are bilingual; all screen text now lives in the dictionaries (the disabled GNA mode is excluded) (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
 - The GNA / BCP-06 mode is disabled until its quality is sufficient (its tab is shown greyed out and cannot be selected)
@@ -67,18 +67,19 @@ Everything you enter is processed locally in your browser and is never transmitt
 - The title is a single-line field; line breaks are converted to spaces.
 - HTML tags are output as typed; how they are displayed depends on the Markdown renderer of your publishing site. This tool's own screen does not interpret them as HTML.
 
-**CSAF 2.0 (JSON)**
+**CSAF 2.1 (JSON)**
 
-- Both CSAF outputs also show **structural self-checks** (`src/lib/csaf-check.ts`) modelled on selected CSAF 2.1 CS01 tests: undefined or duplicate product IDs, contradicting product status, duplicate CVE items, CWE and date-time formats, remediation/flag references, prohibited remediation combinations, and the VEX needs (an impact statement for not-affected products, a remediation for affected ones). The output itself is still CSAF 2.0. This covers a small subset, does not validate the JSON schema, and is not a conformance claim.
-- CSAF 2.0 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
+- Both CSAF outputs also show **structural self-checks** (`src/lib/csaf-check.ts`) modelled on selected CSAF 2.1 CS01 tests: undefined or duplicate product IDs, contradicting product status, duplicate CVE items, CWE and date-time formats, remediation/flag references, prohibited remediation combinations, and the VEX needs (an impact statement for not-affected products, a remediation for affected ones). This covers a small subset, does not validate the JSON schema, and is not a conformance claim.
+- **CSAF 2.1 status:** the output follows OASIS Committee Specification 01 (9 November 2026). Treat CSAF 2.1 as a **current-practice version, not a final OASIS Standard**: details may still change, and CSAF 2.0 remains the approved OASIS Standard. Document-level fields: `$schema`, `distribution.tlp.label` (selectable, default CLEAR), `cwes` (only when you enter the CWE specification version; it is never guessed).
+- CSAF 2.1 JSON is exported by the VEX mode and, experimentally, by the advisory mode. **Always validate the generated JSON using an official validator (e.g., Secvisogram) before official publication.**
 
 **CVSS**
 
-- CVSS v4.0 is currently not supported due to CSAF 2.0 specification constraints (planned for evaluation with CSAF 2.1).
+- CVSS v4.0 is currently not supported due to CSAF 2.1 specification constraints .
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
-- Outputs CycloneDX 1.6 JSON or CSAF 2.0 VEX JSON. Always validate with an official validator.
+- Outputs CycloneDX 1.6 JSON or CSAF 2.1 VEX JSON. Always validate with an official validator.
 - SBOM and VEX are maintained as distinct documents; the CycloneDX VEX links to SBOM components via `bom-link` (`urn:cdx:<serial>/1#<ref>`).
 - PURLs are generated from the ecosystem and the name. Anything not from a package manager is `generic`; the tool never guesses the ecosystem. Enter Maven components as `groupId:artifactId`.
 - Missing values (such as a version) are never filled in; they stay empty and are flagged by the checks.
@@ -115,15 +116,15 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/modes/AdvisoryMode.vue` | Advisory mode screen |
 | `src/modes/CvssCalculatorMode.vue` | CVSS v3.x calculator mode screen |
 | `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX mode screen |
-| `src/modes/VexMode.vue` | Dedicated CSAF 2.0 VEX mode screen |
+| `src/modes/VexMode.vue` | Dedicated CSAF 2.1 VEX mode screen |
 | `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) mode screen |
 | `src/modes/CvdPolicyMode.vue` | CVD policy mode screen |
 | `src/components/OutputPanel.vue` | Shared output panel (tabs, copy, save, warnings) |
 | `src/components/CvssPicker.vue` | CVSS metric picker (with explanations) |
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 calculation and metric definitions |
-| `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.0 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
+| `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.1 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX types, TSV parsing, PURL generation, CycloneDX output, checks, demo |
-| `src/lib/vex.ts` | CSAF 2.0 VEX types, TSV parsing, JSON generation and warnings |
+| `src/lib/vex.ts` | CSAF 2.1 VEX types, TSV parsing, JSON generation and warnings |
 | `src/lib/security-txt.ts` | security.txt (RFC 9116) generation |
 | `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
 | `src/lib/i18n-ja.ts` | Japanese UI text, presets and CWE samples for advisory mode |
@@ -144,9 +145,9 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 
 ## 日本語
 
-**目的:** いまも Excel などの表計算で、脆弱性情報・ソフトウェア資産・バージョン情報を手作業で管理している方が、手軽に機械可読なデータ（CycloneDX、CSAF 2.0 VEX、security.txt など）へ移行できるよう支援します。表のコピー＆貼り付けから、チェック、ダウンロードまで、すべてブラウザの中で完結します。
+**目的:** いまも Excel などの表計算で、脆弱性情報・ソフトウェア資産・バージョン情報を手作業で管理している方が、手軽に機械可読なデータ（CycloneDX、CSAF 2.1 VEX、security.txt など）へ移行できるよう支援します。表のコピー＆貼り付けから、チェック、ダウンロードまで、すべてブラウザの中で完結します。
 
-脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.0 (JSON) の出力タブ（試験的・警告つき）があります。
+脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.1 (JSON) の出力タブ（試験的・警告つき）があります。
 
 入力内容はこのブラウザの中だけで処理され、外部へ送信されません。サーバーもデータベースもありません。
 
@@ -158,7 +159,7 @@ Please report any bugs or vulnerability issues via GitHub Issues.
   - 定型文プリセットのワンタップ挿入（概要、バージョン確認、説明、脅威、対策、回避策、謝辞、連絡先）
   - CWE の選択（選ぶと、説明と脅威の定型文を自動挿入）。候補にない CWE の直接入力と、「CWEを判断できない」場合の自由記述にも対応
   - CVSS の項目選択（各項目に説明つき）から、基本スコアを自動入力
-  - **Markdown**（WEB掲載用）のリアルタイム出力。CSAF 2.0 (JSON) の試験的な出力タブ（発行者名・発行者URLの入力欄つき。不足項目は警告）
+  - **Markdown**（WEB掲載用）のリアルタイム出力。CSAF 2.1 (JSON) の試験的な出力タブ（発行者名・発行者URLの入力欄つき。不足項目は警告）
 - **CVSS v3.x グラフィカル計算機**
   - CVSS v3.0 / v3.1 の基本スコアと深刻度を自動計算（ベクター貼り付け、または項目ごとの説明つきグラフィカル選択）
   - よくある脆弱性シナリオ（RCE、XSS/フィッシング、LAN限定、ローカル管理者権限等）の即時適用プリセット
@@ -170,8 +171,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
   - CISA 2026 SBOM 最小要素に対応する項目（SBOM バージョン、生成コンテキスト、ライセンス、ハッシュ、CPE、直接依存・依存関係、「不明」「非公開」の明示）。自己点検の一覧で、充足・不足・「ここでは不可」を示し、仕様のあいまいな点と、ブラウザ完結型の限界（部品の自動検出、署名、ハッシュの照合ができないこと）を表示します。自己点検の補助であり、適合試験ではありません。要素の一覧は、CISA 等の「2026 Minimum Elements for a Software Bill of Materials (SBOM)」（バージョン 2.1、2026年7月29日）に基づきます。同文書は、コンプライアンス・規制・法務の助言ではないと述べています。
   - **CycloneDX 1.6 JSON** の SBOM と VEX を、別々の文書で出力
   - 入力チェック、1クリックのデモデータ読み込み
-- **CSAF 2.0 VEX 作成**
-  - 製品ごとの影響有無（影響なし・影響あり・修正済み・調査中）と理由を、**CSAF 2.0 VEX JSON** として出力
+- **CSAF 2.1 VEX 作成**
+  - 製品ごとの影響有無（影響なし・影響あり・修正済み・調査中）と理由を、**CSAF 2.1 VEX JSON** として出力
 - **security.txt (RFC 9116) 生成**
   - 連絡先、有効期限（ISO 8601）、暗号化キー、謝辞、推奨言語、ポリシー等のテキスト生成
   - クリップボードコピーおよび `.txt` ダウンロード
@@ -181,8 +182,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 
 ### 今後の予定
 
-- アドバイザリモードの CSAF 2.0（JSON）出力の仕上げ（英語出力への対応、検証の強化）
-- CSAF 2.0 / CycloneDX バリデーション機能の更なる強化
+- アドバイザリモードの CSAF 2.1（JSON）出力の仕上げ（英語出力への対応、検証の強化）
+- CSAF 2.1 / CycloneDX バリデーション機能の更なる強化
 - SBOM / VEX の拡充（ライセンス、ハッシュ、依存関係グラフの視覚化など）
 - 国際化（日英表示切り替え）の仕上げ。切り替え自体は実装済みですが、アドバイザリ/VEXのCSAF出力、CVDプロセスの出力は日英対応済みです。画面の文言はすべて辞書（`src/lib/i18n-en.ts` / `i18n-ja.ts`）に集約しました（GNA モードは無効のため対象外）（辞書は `src/lib/i18n-ja.ts` / `i18n-en.ts`）
 - GNA / BCP-06 支援モードは、品質が十分になるまで無効化しています（タブは無効表示で、選べません）
@@ -197,17 +198,18 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 - タイトルは1行の項目です。改行は空白として扱われます。
 - HTML タグは入力のまま出力され、表示は掲載先の Markdown レンダラに依存します。本ツールの画面上では、HTML として解釈されません。
 
-**CSAF 2.0 (JSON)**
+**CSAF 2.1 (JSON)**
 
-- CSAF 2.0 の JSON は、VEX モードと、アドバイザリモード（試験的）から出力します。出力内容が厳密に規格へ適合しているかは、**公式の検証ツール（Secvisogram 等）で必ず最終確認を行ってください。**
+- **CSAF 2.1 の位置づけ:** 出力は OASIS の Committee Specification 01（2026年11月9日）に基づきます。CSAF 2.1 は「最終版（OASIS Standard）」ではなく、**現行の運用版（カレントプラクティス）**として扱ってください。内容が変わる可能性があり、承認済みの OASIS Standard は CSAF 2.0 のままです。文書レベルの項目：`$schema`、`distribution.tlp.label`（選択式、既定は CLEAR）、`cwes`（CWE 仕様のバージョンを入力したときだけ出力。推測はしません）。
+- CSAF 2.1 の JSON は、VEX モードと、アドバイザリモード（試験的）から出力します。出力内容が厳密に規格へ適合しているかは、**公式の検証ツール（Secvisogram 等）で必ず最終確認を行ってください。**
 
 **CVSS**
 
-- CVSS v4.0 は、現在は使えません。CSAF 2.0 規格が CVSS v4.0 に未対応のためです（CSAF 2.1 での対応に合わせて検討します）。
+- CVSS v4.0 は、このツールではまだ使えません。CSAF 2.1 では扱えますが、公式の計算ロジックを組み込んでいないためです。
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
-- 出力は CycloneDX 1.6 JSON、または CSAF 2.0 VEX JSON です。公式の検証ツールで、必ず確認してください。
+- 出力は CycloneDX 1.6 JSON、または CSAF 2.1 VEX JSON です。公式の検証ツールで、必ず確認してください。
 - SBOM と VEX は別々の文書として構成され、CycloneDX の VEX は bom-link（`urn:cdx:<SBOMシリアル番号>/1#<bom-ref>`）で部品を参照します。
 - PURL はエコシステムと名前から自動生成します。パッケージ管理以外の部品は `generic` となります。誤判定を防ぐため自動推測は行いません（Maven は `groupId:artifactId` で入力）。
 - バージョンなどの値を、補って埋めることはしません。空欄は空欄のまま出力され、チェックで知らせます。
@@ -247,15 +249,15 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 | `src/modes/AdvisoryMode.vue` | アドバイザリ作成モード画面 |
 | `src/modes/CvssCalculatorMode.vue` | CVSS v3.x 計算機モード画面 |
 | `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX 作成モード画面 |
-| `src/modes/VexMode.vue` | CSAF 2.0 VEX 専用作成モード画面 |
+| `src/modes/VexMode.vue` | CSAF 2.1 VEX 専用作成モード画面 |
 | `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) 作成モード画面 |
 | `src/modes/CvdPolicyMode.vue` | CVD ポリシー作成モード画面 |
 | `src/components/OutputPanel.vue` | 共通出力パネル（タブ切替、コピー、保存、警告表示） |
 | `src/components/CvssPicker.vue` | CVSS 評価ピッカー（説明付き選択画面部品） |
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 計算ロジック・メトリック定義 |
-| `src/lib/advisory.ts` | アドバイザリのデータ構造、Markdown と CSAF 2.0 の生成・警告チェック（CSAF の部分はアドバイザリモードの試験的な出力タブで使われています） |
+| `src/lib/advisory.ts` | アドバイザリのデータ構造、Markdown と CSAF 2.1 の生成・警告チェック（CSAF の部分はアドバイザリモードの試験的な出力タブで使われています） |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX の型定義、TSVパース、PURL生成、CycloneDX出力、チェック、デモ |
-| `src/lib/vex.ts` | CSAF 2.0 VEX 用の型定義、TSVパース、JSON生成・警告チェック |
+| `src/lib/vex.ts` | CSAF 2.1 VEX 用の型定義、TSVパース、JSON生成・警告チェック |
 | `src/lib/security-txt.ts` | security.txt (RFC 9116) フォーマット生成 |
 | `src/lib/cvd-policy.ts` | CVD ポリシー Markdown フォーマット生成 |
 | `src/lib/i18n-ja.ts` | アドバイザリモードの日本語の文言、定型文プリセット、CWE例文 |

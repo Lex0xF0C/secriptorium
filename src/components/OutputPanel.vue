@@ -56,6 +56,7 @@ function download() {
     <p v-if="active.warnings && active.warnings.length" class="warn">
       {{ outTexts.missing }}{{ active.warnings.join(outTexts.listSep) }}
     </p>
+    <p v-if="active.note" class="hint">{{ active.note }}</p>
     <div v-if="active.findings && active.findings.length" class="findings">
       <p class="warn">{{ outTexts.findingsHead }}</p>
       <ul>

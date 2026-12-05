@@ -231,7 +231,7 @@ export const I18N_EN: AdvisoryI18n = {
     "importedToast": "Imported {n} items",
     "metadataLegend": "VEX Metadata",
     "title": "Product Portfolio VEX Generator",
-    "intro": "Export vulnerability investigation status across your product portfolio in CSAF 2.0 VEX format.",
+    "intro": "Export vulnerability investigation status across your product portfolio in CSAF 2.1 VEX format.",
     "cveLabel": "Target CVE ID (Required)",
     "cvePh": "e.g., CVE-2026-1234",
     "pubNameLabel": "Publisher Name (Organization / PSIRT)",
@@ -770,7 +770,7 @@ export const I18N_EN: AdvisoryI18n = {
     "scenarioPrivTitle": "Local Privilege Escalation",
     "scenarioPrivDesc": "Attacker with existing local access escalates privileges to administrative levels.",
     "ver": "CVSS version",
-    "ver4Notice": "4.0 (not available: CSAF 2.0 does not support it)",
+    "ver4Notice": "4.0 (not supported by this tool yet; CSAF 2.1 can carry it, but the official calculator logic is not built in)",
     "summary": "Base score {score} ({sev}) / {vector}",
     "remaining": "Select {n} more item(s) to get the base score and vector.",
     "reset": "Clear all selections"
@@ -786,6 +786,11 @@ export const I18N_EN: AdvisoryI18n = {
     "missing": "Missing items for this format: ",
     "findingsHead": "Structural checks drawn from CSAF 2.1 tests (a self-check aid, not a conformance claim; validate with an official validator): ",
     "mandatory": "mandatory",
-    "recommended": "recommended"
+    "recommended": "recommended",
+    "tlpLabel": "TLP label (CSAF 2.1 distribution)",
+    "tlpHint": "Traffic Light Protocol v2.0. CLEAR (the CSAF 2.1 default) means the document may be shared publicly; choose another label if it must not be.",
+    "cweVerLabel": "CWE specification version (for CSAF 2.1 cwes)",
+    "cweVerPh": "e.g. 4.17 (check the latest on cwe.mitre.org)",
+    "csafNote": "CSAF 2.1 is used here as a current-practice version: the text this tool follows is OASIS Committee Specification 01 (9 November 2026), not yet an OASIS Standard. Details can still change, and CSAF 2.0 remains the approved OASIS Standard. Check with the official validator and the requirements of the party you send it to."
   }
 }

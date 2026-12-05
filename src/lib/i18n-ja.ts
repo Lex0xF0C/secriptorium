@@ -335,7 +335,7 @@ export const I18N_JA: AdvisoryI18n = {
     "importedToast": "{n} 件の製品ステータスをインポートしました",
     "metadataLegend": "VEX 文書メタデータ",
     "title": "製品ポートフォリオ VEX 作成",
-    "intro": "特定CVEに対する自社製品群の影響調査ステータスを CSAF 2.0 VEX 形式で一括出力します。",
+    "intro": "特定CVEに対する自社製品群の影響調査ステータスを CSAF 2.1 VEX 形式で一括出力します。",
     "cveLabel": "対象 CVE 番号（必須）",
     "cvePh": "例：CVE-2026-1234",
     "pubNameLabel": "発行者名（組織名・PSIRT名）",
@@ -874,7 +874,7 @@ export const I18N_JA: AdvisoryI18n = {
     "scenarioPrivTitle": "ローカル・管理者権限必須",
     "scenarioPrivDesc": "既に端末へアクセスしている状態から、さらにシステム管理者権限（root/SYSTEM）を奪うパターン。",
     "ver": "CVSS のバージョン",
-    "ver4Notice": "4.0（準備中。CSAF 2.0 が未対応のため）",
+    "ver4Notice": "4.0（このツールでは未対応です。CSAF 2.1 では扱えますが、公式の計算ロジックの組み込みは今後の課題です）",
     "summary": "基本スコア {score}（{sev}）／ {vector}",
     "remaining": "あと {n} 項目を選ぶと、基本スコアとベクターが入ります。",
     "reset": "選択をすべて解除"
@@ -890,6 +890,11 @@ export const I18N_JA: AdvisoryI18n = {
     "missing": "この形式として足りない項目：",
     "findingsHead": "CSAF 2.1 のテストを参考にした構造チェック（自己点検の補助であり、適合を保証するものではありません。公式バリデーターでも確認してください）：",
     "mandatory": "必須",
-    "recommended": "推奨"
+    "recommended": "推奨",
+    "tlpLabel": "TLP ラベル（CSAF 2.1 の distribution）",
+    "tlpHint": "Traffic Light Protocol v2.0 です。CLEAR（CSAF 2.1 の既定値）は一般公開してよい文書を表します。公開できない場合は別のラベルを選んでください。",
+    "cweVerLabel": "CWE 仕様のバージョン（CSAF 2.1 の cwes 用）",
+    "cweVerPh": "例：4.17（最新は cwe.mitre.org で確認してください）",
+    "csafNote": "CSAF 2.1 は、ここでは「現行の運用版（カレントプラクティス）」として使っています。このツールが参照しているのは OASIS の Committee Specification 01（2026年11月9日）で、OASIS Standard（最終版）にはまだなっていません。内容が変わる可能性があり、承認済みの OASIS Standard は CSAF 2.0 のままです。公式バリデーターと、送付先の要件で確認してください。"
   }
 };

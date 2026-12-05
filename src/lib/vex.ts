@@ -35,6 +35,7 @@ export interface VexForm {
   products: VexProduct[]
   refs: string
   contact: string
+  tlp?: string // distribution.tlp.label (default CLEAR)
 }
 
 export function emptyVexForm(): VexForm {
@@ -53,6 +54,7 @@ export function emptyVexForm(): VexForm {
     ],
     refs: '',
     contact: '',
+    tlp: 'CLEAR',
   }
 }
 
@@ -189,7 +191,7 @@ export function toVexTsv(products: VexProduct[]): string {
   return [header, ...rows].join('\n')
 }
 
-/** CSAF 2.0 VEX (csaf_vex) JSON の生成 */
+/** CSAF 2.1 VEX (csaf_vex) JSON の生成 */
 export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
   const X = VEX_TEXT[lang]
   const validProducts = f.products.filter((p) => T(p.name) || T(p.version))
@@ -232,9 +234,11 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
     if (!T(p.detail)) return
 
     const detailText = `${T(p.name)} ${T(p.version)}: ${T(p.detail)}`
-    const cat = p.actionCategory || (p.status === 'fixed' ? 'vendor_fix' : 'impact')
+    let cat: string = p.actionCategory || (p.status === 'fixed' ? 'vendor_fix' : 'impact')
+    // CSAF 2.1: vendor_fix must not be used for products that are fixed or not affected; optional_patch is the category for them
+    if (cat === 'vendor_fix' && (p.status === 'fixed' || p.status === 'known_not_affected')) cat = 'optional_patch'
 
-    if (['vendor_fix', 'workaround', 'mitigation', 'none_available'].includes(cat)) {
+    if (['vendor_fix', 'optional_patch', 'workaround', 'mitigation', 'none_available'].includes(cat)) {
       remediations.push({
         category: cat,
         details: detailText,
@@ -279,10 +283,13 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
     }))
   }))
 
+  const tlp = ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED'].includes(T(f.tlp ?? '')) ? T(f.tlp ?? '') : 'CLEAR'
   return {
+    $schema: 'https://docs.oasis-open.org/csaf/csaf/v2.1/schema/csaf.json',
     document: {
       category: 'csaf_vex',
-      csaf_version: '2.0',
+      csaf_version: '2.1',
+      distribution: { tlp: { label: tlp } },
       lang,
       title: `VEX Statement for ${cves.join(', ') || 'CVE'}`,
       publisher: { category: 'vendor', name: vendor, namespace: T(f.publisherNamespace) },
@@ -318,6 +325,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
         fixed: statusGroup.fixed.length ? statusGroup.fixed : undefined,
         under_investigation: statusGroup.under_investigation.length ? statusGroup.under_investigation : undefined
       },
+      notes: T(f.summary) ? [{ category: 'summary', title: X.summary, text: T(f.summary) }] : undefined,
       flags: flags.length ? flags : undefined,
       threats: threats.length ? threats : undefined,
       remediations: remediations.length ? remediations : undefined,

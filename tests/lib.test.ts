@@ -240,7 +240,7 @@ const ids = (doc: object, lang: 'en' | 'ja' = 'en') => csafChecks(doc as any, la
 describe('CSAF 構造チェック（CSAF 2.1 のテストを参考）', () => {
   it('完全なアドバイザリには必須の指摘が出ない', () => {
     const f = { ...emptyForm(), title: 't', advisoryId: 'A-1', publisherName: 'P', publisherNamespace: 'https://e.example', cve: 'CVE-2025-0001, cve-2025-0001',
-      products: [{ name: 'App', version: '1.0' }], cwe: 'CWE-79 XSS', cvssVector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', fix: 'Upgrade', published: '2025-01-02' }
+      products: [{ name: 'App', version: '1.0' }], cwe: 'CWE-79 XSS', cweVersion: '4.17', description: 'XSS in the search form', cvssVector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', fix: 'Upgrade', published: '2025-01-02' }
     const doc = buildCsaf(f, 'en')
     expect(doc.vulnerabilities).toHaveLength(1) // duplicate CVE is merged
     expect(csafChecks(doc, 'en').filter((x) => x.level === 'mandatory')).toEqual([])
@@ -276,13 +276,13 @@ describe('CSAF 構造チェック（CSAF 2.1 のテストを参考）', () => {
   })
   it('6.1.37 日時形式と 6.1.11 CWE', () => {
     const doc = { document: { tracking: { initial_release_date: '2025-01-01', current_release_date: '2025-01-01T00:00:00Z', revision_history: [] } },
-      vulnerabilities: [{ cve: 'CVE-2025-0001', cwe: { id: 'CWE-079', name: 'x' }, product_status: { under_investigation: [] } }] }
+      vulnerabilities: [{ cve: 'CVE-2025-0001', cwes: [{ id: 'CWE-079', name: 'x', version: '4' }], product_status: { under_investigation: [] } }] }
     const r = ids(doc)
     expect(r).toContain('6.1.37')
     expect(r).toContain('6.1.11')
   })
   it('VEX: 影響なしの根拠と対策が必要（推測して補わない）', () => {
-    const f = { ...emptyVexForm(), cve: 'CVE-2025-0001', publisherName: 'P', publisherNamespace: 'https://e.example', advisoryId: 'V-1',
+    const f = { ...emptyVexForm(), summary: 'Status of our products.', cve: 'CVE-2025-0001', publisherName: 'P', publisherNamespace: 'https://e.example', advisoryId: 'V-1',
       products: [
         { id: 'P1', name: 'A', version: '1', status: 'known_not_affected' as const, justification: '' as const },
         { id: 'P2', name: 'B', version: '1', status: 'known_affected' as const, justification: '' as const },
@@ -298,5 +298,45 @@ describe('CSAF 構造チェック（CSAF 2.1 のテストを参考）', () => {
   it('壊れた入力でも例外を出さない', () => {
     expect(() => csafChecks({} as any)).not.toThrow()
     expect(() => csafChecks({ vulnerabilities: [null, 1, { product_status: 5 }] } as any)).not.toThrow()
+  })
+})
+
+describe('CSAF 2.1 への移行', () => {
+  it('アドバイザリ出力: $schema / 2.1 / TLP / cwes / metrics', () => {
+    const f = { ...emptyForm(), title: 't', advisoryId: 'A-1', publisherName: 'P', publisherNamespace: 'https://e.example', cve: 'CVE-2025-0001',
+      products: [{ name: 'App', version: '1.0' }], cwe: 'CWE-79 Cross-site Scripting', cweVersion: '4.17', description: 'd',
+      cvssVector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H' }
+    const d: any = buildCsaf(f, 'en')
+    expect(d.$schema).toBe('https://docs.oasis-open.org/csaf/csaf/v2.1/schema/csaf.json')
+    expect(d.document.csaf_version).toBe('2.1')
+    expect(d.document.distribution.tlp.label).toBe('CLEAR')
+    expect(d.vulnerabilities[0].cwes).toEqual([{ id: 'CWE-79', name: 'Cross-site Scripting', version: '4.17' }])
+    expect(d.vulnerabilities[0].cwe).toBeUndefined()
+    expect(d.vulnerabilities[0].scores).toBeUndefined()
+    expect(d.vulnerabilities[0].metrics[0].content.cvss_v3.baseScore).toBe(9.8)
+  })
+  it('CWE のバージョンを推測しない（未入力なら cwes を出さず警告する）', () => {
+    const f = { ...emptyForm(), cwe: 'CWE-79 XSS', cve: 'CVE-2025-0001', products: [{ name: 'A', version: '1' }] }
+    expect((buildCsaf(f, 'en') as any).vulnerabilities[0].cwes).toBeUndefined()
+    expect(csafWarnings(f, 'en').some((w) => w.includes('CWE specification version'))).toBe(true)
+  })
+  it('TLP は既定で CLEAR、不正な値は CLEAR に戻す。選んだ値は出力される', () => {
+    const f = { ...emptyForm(), tlp: 'AMBER+STRICT' }
+    expect((buildCsaf(f, 'en') as any).document.distribution.tlp.label).toBe('AMBER+STRICT')
+    expect((buildCsaf({ ...f, tlp: 'bogus' }, 'en') as any).document.distribution.tlp.label).toBe('CLEAR')
+  })
+  it('VEX: 2.1 の出力。fixed の vendor_fix は optional_patch にする', () => {
+    const f = { ...emptyVexForm(), cve: 'CVE-2025-0001', products: [{ id: 'P1', name: 'A', version: '2', status: 'fixed' as const, justification: '' as const, actionCategory: 'vendor_fix' as const, detail: 'Update to 2' }] }
+    const d: any = buildCsafVex(f, 'en')
+    expect(d.document.csaf_version).toBe('2.1')
+    expect(d.vulnerabilities[0].remediations[0].category).toBe('optional_patch')
+    expect(csafChecks(d, 'en').some((x) => x.id === '6.1.36')).toBe(false)
+  })
+  it('6.1.27.x: 脆弱性ノート・ID・product_tree が無ければ指摘する', () => {
+    const doc = { document: { category: 'csaf_security_advisory' }, vulnerabilities: [{ product_status: { known_affected: ['A'] } }] }
+    const r = ids(doc)
+    expect(r).toContain('6.1.27.4')
+    expect(r).toContain('6.1.27.5')
+    expect(r).toContain('6.1.27.8')
   })
 })

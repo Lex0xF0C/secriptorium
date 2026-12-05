@@ -6,7 +6,7 @@ import type { OutputTab } from '../lib/output'
 import CvssPicker from '../components/CvssPicker.vue'
 import { cvssSummary } from '../lib/cvss'
 import { csafChecks } from '../lib/csaf-check'
-import { buildCsaf, csafWarnings, type AdvisoryForm } from '../lib/advisory'
+import { TLP_LABELS, buildCsaf, csafWarnings, type AdvisoryForm } from '../lib/advisory'
 
 const { lang, t } = useI18n()
 const L = computed(() => t.value)
@@ -16,6 +16,8 @@ const status = ref('normal')
 const title = ref('')
 const publisherName = ref('')
 const publisherNamespace = ref('')
+const tlp = ref('CLEAR')
+const cweVersion = ref('')
 const aid = ref('')
 const cve = ref('')
 const pub = ref(new Date().toISOString().split('T')[0])
@@ -159,6 +161,8 @@ const formObject = computed<AdvisoryForm>(() => ({
   summary: summary.value,
   products: prods.value.map(p => ({ name: p.name, version: p.ver })),
   cwe: cwe.value === CWE_OTHER ? cweOther.value : cwe.value,
+  cweVersion: cweVersion.value,
+  tlp: tlp.value,
   description: desc.value,
   impact: impact.value,
   cvssVector: vector.value,
@@ -250,7 +254,7 @@ const markdownOutput = computed(() => {
   return Ls.join('\n').replace(/\n+$/, '\n')
 })
 
-// OutputPanel に渡す OutputTab 定義（CSAF 2.0 JSON とバリデーション警告を組み込み）
+// OutputPanel に渡す OutputTab 定義（CSAF 2.1 JSON とバリデーション警告を組み込み）
 const csafDoc = computed(() => buildCsaf(formObject.value, lang.value))
 
 const tabs = computed<OutputTab[]>(() => [
@@ -263,7 +267,8 @@ const tabs = computed<OutputTab[]>(() => [
   },
   {
     id: 'csaf',
-    label: 'CSAF 2.0 (JSON)',
+    label: 'CSAF 2.1 (JSON)',
+    note: L.value.out.csafNote,
     content: JSON.stringify(csafDoc.value, null, 2),
     ext: '.json',
     mime: 'application/json;charset=utf-8',
@@ -314,6 +319,14 @@ const tabs = computed<OutputTab[]>(() => [
             <label>{{ L.ui.csafPubNs }}</label>
             <input type="url" v-model="publisherNamespace" :placeholder="L.ui.csafPubNsPh" />
           </div>
+        </div>
+
+        <div>
+          <label>{{ L.out.tlpLabel }}</label>
+          <p class="hint">{{ L.out.tlpHint }}</p>
+          <select v-model="tlp">
+            <option v-for="l in TLP_LABELS" :key="l" :value="l">{{ l }}</option>
+          </select>
         </div>
 
         <!-- 管理番号・CVE -->
@@ -397,6 +410,11 @@ const tabs = computed<OutputTab[]>(() => [
             <option :value="L.unk">{{ L.unk }}</option>
             <option v-for="c in L.cwes" :key="c" :value="c">{{ c }}</option>
           </select>
+        </div>
+
+        <div v-if="cwe">
+          <label>{{ L.out.cweVerLabel }}</label>
+          <input type="text" v-model="cweVersion" :placeholder="L.out.cweVerPh" />
         </div>
 
         <div v-if="cwe === CWE_OTHER">

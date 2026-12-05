@@ -1,8 +1,8 @@
 // Structural self-checks for generated CSAF documents.
 //
-// The checks are modelled on selected tests of the CSAF 2.1 CS01 specification
-// (section 6, "Tests"). Secriptorium still emits CSAF 2.0 documents, so only
-// tests that are meaningful for the 2.0 structure are used. This is NOT a
+// The checks are modelled on selected tests of the CSAF 2.1 Committee Specification 01
+// (section 6, "Tests"; 2.1 is a current-practice version, not yet an OASIS Standard),
+// which is the version Secriptorium now emits. This is NOT a
 // conformance validator: it covers a small subset, it does not validate the
 // JSON schema, and it never replaces an official validator.
 //
@@ -55,7 +55,13 @@ const TEXT = {
     flagMulti: (id: string, cve: string) => `${cve}: 製品 ${id} に複数の flag が付いています`,
     remPair: (id: string, a: string, b: string, cve: string) => `${cve}: 製品 ${id} に併用できない対策の種類 ${a} と ${b} があります`,
     remStatus: (id: string, c: string, s: string, cve: string) => `${cve}: 製品 ${id} は ${s} なのに対策の種類 ${c} が付いています`,
-    vexNoStatus: (cve: string) => `${cve}: VEX には product_status が必要です`,
+    vexNoStatus: (cve: string) => `${cve}: VEX の product_status に、fixed / known_affected / known_not_affected / under_investigation のどれかが必要です`,
+    noTree: 'product_tree がありません',
+    noVulns: 'vulnerabilities がありません',
+    noNotes: (cve: string) => `${cve}: 脆弱性項目に notes がありません（説明や脅威の文章が必要です）`,
+    noVulnId: (cve: string) => `${cve}: cve も ids もありません`,
+    noAffected: (cve: string) => `${cve}: product_status に known_affected がありません`,
+    cweVer: (v: string) => `CWE 仕様のバージョンの形式が正しくありません：${v}`,
     vexNoImpact: (id: string, cve: string) => `${cve}: known_not_affected の製品 ${id} に、影響なしの根拠（flag または impact の threat）がありません`,
     vexNoAction: (id: string, cve: string) => `${cve}: known_affected の製品 ${id} に対策（remediation）がありません`,
     advNoStatus: (cve: string) => `${cve}: セキュリティアドバイザリには product_status が必要です`,
@@ -77,7 +83,13 @@ const TEXT = {
     flagMulti: (id: string, cve: string) => `${cve}: product ${id} has more than one flag`,
     remPair: (id: string, a: string, b: string, cve: string) => `${cve}: product ${id} has remediation categories that must not be combined: ${a} and ${b}`,
     remStatus: (id: string, c: string, s: string, cve: string) => `${cve}: product ${id} is ${s} but has remediation category ${c}`,
-    vexNoStatus: (cve: string) => `${cve}: a VEX document needs product_status`,
+    vexNoStatus: (cve: string) => `${cve}: product_status of a VEX document needs one of fixed / known_affected / known_not_affected / under_investigation`,
+    noTree: 'product_tree is missing',
+    noVulns: 'vulnerabilities is missing',
+    noNotes: (cve: string) => `${cve}: the vulnerability item has no notes (a description or impact text is needed)`,
+    noVulnId: (cve: string) => `${cve}: neither cve nor ids is present`,
+    noAffected: (cve: string) => `${cve}: product_status has no known_affected`,
+    cweVer: (v: string) => `CWE specification version has an invalid format: ${v}`,
     vexNoImpact: (id: string, cve: string) => `${cve}: known_not_affected product ${id} has no impact statement (a flag or an impact threat)`,
     vexNoAction: (id: string, cve: string) => `${cve}: known_affected product ${id} has no remediation`,
     advNoStatus: (cve: string) => `${cve}: a security advisory needs product_status`,
@@ -92,6 +104,7 @@ const TEXT = {
 // RFC 3339 date-time with a mandatory offset or Z.
 const DATE_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i
 const CWE_ID = /^CWE-[1-9]\d{0,5}$/
+const CWE_VERSION = /^[1-9]\d*\.([0-9]|([1-9]\d+))(\.([0-9]|([1-9]\d+)))?$/
 
 function collectDefinedIds(node: any, out: string[]): void {
   if (!node || typeof node !== 'object') return
@@ -185,12 +198,21 @@ export function csafChecks(doc: Json, lang: Lang = 'en'): CsafFinding[] {
     })
 
     // 6.1.11 CWE
-    const cwes = Array.isArray(v.cwes) ? v.cwes : v.cwe ? [v.cwe] : []
-    for (const c of cwes) if (typeof c?.id === 'string' && !CWE_ID.test(c.id)) add('6.1.11', 'mandatory', X.cwe(c.id))
+    const cwes = Array.isArray(v.cwes) ? v.cwes : []
+    for (const c of cwes) {
+      if (typeof c?.id === 'string' && !CWE_ID.test(c.id)) add('6.1.11', 'mandatory', X.cwe(c.id))
+      if (typeof c?.version === 'string' && !CWE_VERSION.test(c.version)) add('6.1.11', 'mandatory', X.cweVer(c.version))
+    }
 
     // Profile checks (CSAF VEX and security advisory)
-    const hasStatus = STATUS_KEYS.some((k) => arr(status[k]).length > 0)
-    if (!hasStatus) add(isVex ? '6.1.27.9' : '6.1.27.4', 'mandatory', isVex ? X.vexNoStatus(cve) : X.advNoStatus(cve))
+    if (isVex) {
+      if (!['known_affected', 'known_not_affected', 'fixed', 'under_investigation'].some((k) => arr(status[k]).length > 0)) add('6.1.27.7', 'mandatory', X.vexNoStatus(cve))
+    } else if (!v.product_status || typeof v.product_status !== 'object') {
+      add('6.1.27.6', 'mandatory', X.advNoStatus(cve))
+    }
+    if (!Array.isArray(v.notes) || v.notes.length === 0) add('6.1.27.5', 'mandatory', X.noNotes(cve))
+    if (typeof v.cve !== 'string' && !(Array.isArray(v.ids) && v.ids.length)) add('6.1.27.8', 'mandatory', X.noVulnId(cve))
+    if (!isVex && arr(status.known_affected).length === 0) add('6.1.27.12', 'mandatory', X.noAffected(cve))
     if (isVex) {
       const flagged = new Set<string>()
       ;(Array.isArray(v.flags) ? v.flags : []).forEach((f: Json) => arr(f.product_ids).forEach((id) => flagged.add(id)))
@@ -219,6 +241,12 @@ export function csafChecks(doc: Json, lang: Lang = 'en'): CsafFinding[] {
       })
     }
   })
+
+  // 6.1.27.4 / 6.1.27.11 required top-level elements (security advisory and VEX)
+  if (category === 'csaf_security_advisory' || isVex) {
+    if (!doc?.product_tree) add('6.1.27.4', 'mandatory', X.noTree)
+    if (!Array.isArray(doc?.vulnerabilities)) add('6.1.27.11', 'mandatory', X.noVulns)
+  }
 
   // 6.1.23 same CVE in more than one vulnerability item
   const seen = new Set<string>()

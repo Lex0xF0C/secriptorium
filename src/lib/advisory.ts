@@ -1,4 +1,4 @@
-// フォームの型、CVSS v3.1 の計算、Markdown と CSAF 2.0 の生成ロジック。
+// フォームの型、CVSS v3.1 の計算、Markdown と CSAF 2.1 の生成ロジック。
 // 画面（App.vue）から切り離してあり、Vue に依存しません。
 
 import { SEVERITY_JA, cvssSummary } from './cvss'
@@ -22,6 +22,8 @@ export interface AdvisoryForm {
   summary: string
   products: Product[]
   cwe: string // 例: "CWE-79 クロスサイト・スクリプティング"
+  cweVersion?: string // CWE 仕様のバージョン（CSAF 2.1 の cwes に必須。推測しない）
+  tlp?: string // CSAF 2.1 distribution.tlp.label（既定 CLEAR）
   description: string
   impact: string
   cvssVector: string // 例: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"（v3.0 も可）
@@ -44,6 +46,8 @@ export function emptyForm(): AdvisoryForm {
     summary: '',
     products: [{ name: '', version: '' }],
     cwe: '',
+    cweVersion: '',
+    tlp: 'CLEAR',
     description: '',
     impact: '',
     cvssVector: '',
@@ -120,11 +124,15 @@ export function buildMarkdown(f: AdvisoryForm): string {
   return L.join('\n').replace(/\n+$/, '\n')
 }
 
-// ---- CSAF 2.0 ---------------------------------------------------------
+// ---- CSAF 2.1 (Committee Specification 01; current-practice version, not yet an OASIS Standard) ---------------------------------------------------------
+
+const CWE_VERSION = /^[1-9]\d*\.([0-9]|([1-9]\d+))(\.([0-9]|([1-9]\d+)))?$/
+const TLP_LABELS = ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']
+export { TLP_LABELS }
 
 function parseCwe(s: string): { id: string; name: string } | null {
-  const m = T(s).match(/^(CWE-\d+)\s*(.*)$/i)
-  return m ? { id: m[1].toUpperCase(), name: T(m[2]) || m[1].toUpperCase() } : null
+  const m = T(s).match(/^(CWE-[1-9]\d{0,5})\s*(.*)$/i)
+  return m ? { id: m[1].toUpperCase(), name: T(m[2]) } : null
 }
 
 /** CSAF として足りない項目の名前を返す（空なら、必須項目はそろっている）。 */
@@ -136,16 +144,16 @@ const CSAF_TEXT = {
     title: 'タイトル', trackingId: '管理番号（tracking.id）', pubName: '発行者名',
     pubUrl: '発行者のURL（https:// で始まる）', published: '公開日',
     product: '影響を受ける製品とバージョン', cve: 'CVE番号（CVE-YYYY-NNNN の形式）',
-    cwe: 'CWE（CWE-79 のような形式で始める）',
-    cvss40: 'CVSS v3.0/3.1 ベクター（CVSS 4.0 は CSAF 2.0 では使えません）', cvss: 'CVSS v3.0/3.1 ベクター',
+    cwe: 'CWE（CWE-79 のような形式で始める）', cweName: 'CWE の名称（CWE-79 の後ろに続けて入力）', cweVer: 'CWE 仕様のバージョン（例：4.17。CSAF 2.1 の cwes に必須）', noNotes: '脆弱性の説明または脅威（CSAF 2.1 の脆弱性ノートに必要）',
+    cvss40: 'CVSS v3.0/3.1 ベクター（CVSS 4.0 はこのツールでは未対応です）', cvss: 'CVSS v3.0/3.1 ベクター',
     noteDesc: '脆弱性の説明', noteImpact: '脆弱性がもたらす脅威', noteSummary: '概要', noteContact: '連絡先',
   },
   en: {
     title: 'Title', trackingId: 'Advisory ID (tracking.id)', pubName: 'Publisher name',
     pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date',
     product: 'Affected product and version', cve: 'CVE ID (format: CVE-YYYY-NNNN)',
-    cwe: 'CWE (start with a form like CWE-79)',
-    cvss40: 'CVSS v3.0/3.1 vector (CVSS 4.0 cannot be used in CSAF 2.0)', cvss: 'CVSS v3.0/3.1 vector',
+    cwe: 'CWE (start with a form like CWE-79)', cweName: 'CWE name (after the ID, e.g. CWE-79 Cross-site Scripting)', cweVer: 'CWE specification version (e.g. 4.17; required by CSAF 2.1 cwes)', noNotes: 'Vulnerability description or impact (needed for the CSAF 2.1 vulnerability note)',
+    cvss40: 'CVSS v3.0/3.1 vector (CVSS 4.0 is not supported by this tool yet)', cvss: 'CVSS v3.0/3.1 vector',
     noteDesc: 'Vulnerability description', noteImpact: 'Impact of the vulnerability', noteSummary: 'Summary', noteContact: 'Contact',
   },
 } as const
@@ -161,14 +169,20 @@ export function csafWarnings(f: AdvisoryForm, lang: Lang = 'ja'): string[] {
   if (!T(f.published)) w.push(X.published)
   if (!f.products.some((p) => T(p.name) && T(p.version))) w.push(X.product)
   if (cves.length === 0 || !cves.every(cveOk)) w.push(X.cve)
-  if (!parseCwe(f.cwe)) w.push(X.cwe)
+  const cw = parseCwe(f.cwe)
+  if (!cw) w.push(X.cwe)
+  else {
+    if (!cw.name) w.push(X.cweName)
+    if (!CWE_VERSION.test(T(f.cweVersion ?? ''))) w.push(X.cweVer)
+  }
+  if (!T(f.description) && !T(f.impact)) w.push(X.noNotes)
   if (!cvssSummary(f.cvssVector)) {
-    w.push(T(f.cvssVector).startsWith('CVSS:4.0')
-      ? 'CVSS v3.0/3.1 ベクター（CVSS 4.0 は CSAF 2.0 では使えません）'
-      : X.cvss)
+    w.push(T(f.cvssVector).startsWith('CVSS:4.0') ? X.cvss40 : X.cvss)
   }
   return w
 }
+
+export const CSAF_SCHEMA = 'https://docs.oasis-open.org/csaf/csaf/v2.1/schema/csaf.json'
 
 export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
   const X = CSAF_TEXT[lang]
@@ -192,19 +206,21 @@ export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
   if (T(f.workaround)) remediations.push({ category: 'workaround', details: T(f.workaround), product_ids: ids.length ? ids : undefined })
 
   const vulnBase = {
-    cwe: cwe ?? undefined,
+    cwes: cwe && cwe.name && CWE_VERSION.test(T(f.cweVersion ?? '')) ? [{ id: cwe.id, name: cwe.name, version: T(f.cweVersion ?? '') }] : undefined,
     notes: notes.length ? notes : undefined,
     product_status: ids.length ? { known_affected: ids } : undefined,
     remediations: remediations.length ? remediations : undefined,
-    scores:
+    metrics:
       cv && ids.length
         ? [{
             products: ids,
-            cvss_v3: {
-              version: cv.version,
-              vectorString: T(f.cvssVector),
-              baseScore: cv.score,
-              baseSeverity: cv.severity,
+            content: {
+              cvss_v3: {
+                version: cv.version,
+                vectorString: T(f.cvssVector),
+                baseScore: cv.score,
+                baseSeverity: cv.severity,
+              },
             },
           }]
         : undefined,
@@ -217,10 +233,13 @@ export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
   if (T(f.contact)) docNotes.push({ category: 'other', title: X.noteContact, text: T(f.contact) })
 
   // undefined の項目は JSON.stringify で自動的に省かれます
+  const tlp = TLP_LABELS.includes(T(f.tlp ?? '')) ? T(f.tlp ?? '') : 'CLEAR'
   return {
+    $schema: CSAF_SCHEMA,
     document: {
       category: 'csaf_security_advisory',
-      csaf_version: '2.0',
+      csaf_version: '2.1',
+      distribution: { tlp: { label: tlp } },
       lang,
       title: oneLine(f.title),
       publisher: { category: 'vendor', name: vendor, namespace: T(f.publisherNamespace) },

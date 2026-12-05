@@ -3,6 +3,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from '../lib/i18n'
 import { csafChecks } from '../lib/csaf-check'
+import { TLP_LABELS } from '../lib/advisory'
 import {
   type VexForm,
   defaultVexForm,
@@ -62,7 +63,8 @@ const warnings = computed(() => vexWarnings(form.value, lang.value))
 const tabs = computed<OutputTab[]>(() => [
   {
     id: 'csaf_vex',
-    label: 'CSAF 2.0 VEX (.json)',
+    label: 'CSAF 2.1 VEX (.json)',
+    note: t.value.out.csafNote,
     content: csafVexJson.value,
     ext: '.json',
     mime: 'application/json;charset=utf-8',
@@ -74,7 +76,7 @@ const tabs = computed<OutputTab[]>(() => [
 
 <template>
   <main class="cols">
-    <section class="panel" aria-label="CSAF 2.0 VEX Form">
+    <section class="panel" aria-label="CSAF 2.1 VEX Form">
       <h2>{{ t.vex?.title || 'Product Portfolio VEX Generator' }}</h2>
       <p class="sub-intro">{{ t.vex?.intro }}</p>
 
@@ -102,6 +104,13 @@ const tabs = computed<OutputTab[]>(() => [
             <input type="url" v-model="form.publisherNamespace" :placeholder="t.vex?.pubNsPh" />
           </label>
         </div>
+
+        <label>{{ t.out.tlpLabel }}
+          <select v-model="form.tlp">
+            <option v-for="l in TLP_LABELS" :key="l" :value="l">{{ l }}</option>
+          </select>
+        </label>
+        <p class="hint">{{ t.out.tlpHint }}</p>
 
         <label>{{ t.vex?.summaryLabel }}
           <textarea v-model="form.summary" rows="2" :placeholder="t.vex?.summaryPh"></textarea>

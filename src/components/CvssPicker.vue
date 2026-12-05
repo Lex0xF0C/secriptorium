@@ -85,7 +85,7 @@ function clear() {
       <select :value="version" @change="onVersion">
         <option value="3.1">3.1</option>
         <option value="3.0">3.0</option>
-        <option disabled>{{ ui.ver4Notice || '4.0（準備中。CSAF 2.0 が未対応のため）' }}</option>
+        <option disabled>{{ ui.ver4Notice || '4.0' }}</option>
       </select>
     </label>
 
