@@ -81,7 +81,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- メタデータ入力 -->
       <fieldset class="section-box">
-        <legend>📝 {{ t.vex?.metadataLegend }}</legend>
+        <legend>{{ t.vex?.metadataLegend }}</legend>
         <div class="row">
           <label>{{ t.vex?.cveLabel }}
             <input type="text" v-model="form.cve" :placeholder="t.vex?.cvePh" />
@@ -107,7 +107,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- モード切替（フォーム入力 / TSV一括） -->
       <fieldset class="section-box">
-        <legend>🏢 {{ t.vex?.prodSectionTitle }}</legend>
+        <legend>{{ t.vex?.prodSectionTitle }}</legend>
 
         <div class="mode-switch-bar">
           <button type="button" :class="{ primary: mode === 'form' }" @click="mode = 'form'">
@@ -141,7 +141,7 @@ const tabs = computed<OutputTab[]>(() => [
               </select>
             </div>
           </div>
-          <button type="button" class="primary" @click="addProduct">+ {{ t.vex?.btnAddProd }}</button>
+          <button type="button" class="primary" @click="addProduct">{{ t.vex?.btnAddProd }}</button>
         </div>
 
         <!-- Excel / TSV 貼り付けモード -->
@@ -155,7 +155,7 @@ const tabs = computed<OutputTab[]>(() => [
             {{ t.vex?.btnImportReplace }}
           </button>
           <ul v-if="importWarnings.length" class="import-warnings">
-            <li v-for="(w, i) in importWarnings" :key="i">⚠️ {{ w }}</li>
+            <li v-for="(w, i) in importWarnings" :key="i">{{ w }}</li>
           </ul>
         </div>
       </fieldset>
@@ -170,9 +170,9 @@ const tabs = computed<OutputTab[]>(() => [
 .import-warnings { list-style: none; margin: 8px 0 0; padding: 0; color: var(--warn); font-weight: 600; font-size: 0.88rem; }
 .toast-bar { margin-bottom: 12px; }
 .toast-text { color: var(--accent); font-weight: 600; }
-.section-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }
+.section-box { border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; margin-bottom: 16px; }
 .mode-switch-bar { display: flex; gap: 8px; margin-bottom: 12px; }
-.vex-product-card { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg); }
+.vex-product-card { border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg); }
 .vex-product-card .r1 { display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 8px; margin-bottom: 6px; }
 .vex-product-card .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn-import { margin-top: 8px; }

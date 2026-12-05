@@ -275,6 +275,7 @@ const tabs = computed<OutputTab[]>(() => [
     <div class="panel advisory-form-panel">
       <h2>{{ L.ui.h1 }}</h2>
       <p class="hint">{{ L.ui.intro }}</p>
+      <p class="hint">{{ L.ui.intro }}</p>
 
       <div v-if="toastMsg" class="bar toast-bar">
         <span class="status toast-text">{{ toastMsg }}</span>
@@ -435,7 +436,7 @@ const tabs = computed<OutputTab[]>(() => [
                 type="button" 
                 @click="applyPreset('impact', p[1])"
               >
-                ⚡ {{ p[0] }}
+                {{ p[0] }}
               </button>
             </div>
           </div>

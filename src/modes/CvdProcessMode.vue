@@ -120,13 +120,13 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 完全ブラウザ完結・データ不保持の警告バッジ -->
       <div class="notice-box">
-        <span class="notice-icon">🔒</span>
+        <span class="notice-icon"></span>
         <p class="notice-text">{{ ui.noticeBadge }}</p>
       </div>
 
       <!-- 案件基本情報 -->
       <fieldset class="section-box">
-        <legend>📋 {{ ui.legendBasic || '1. 案件基本情報' }}</legend>
+        <legend>{{ ui.legendBasic || '1. 案件基本情報' }}</legend>
         <div class="row">
           <label>{{ fields.cveId?.split('|')[0] || '管理番号 / CVE ID' }}
             <span class="hint">{{ fields.cveId?.split('|')[1] }}</span>
@@ -164,8 +164,8 @@ const tabs = computed<OutputTab[]>(() => [
       <!-- 進捗状況の可視化バー -->
       <div class="progress-box">
         <div class="progress-header">
-          <span class="progress-title">📊 {{ ui.progressLabel || '全体の進捗状況' }}: <strong>{{ progress.percent }}%</strong> ({{ progress.completed }} / {{ progress.total }})</span>
-          <button type="button" class="btn-reset" @click="resetForm">{{ ui.btnReset || '🔄 デフォルト状態にリセット' }}</button>
+          <span class="progress-title">{{ ui.progressLabel || '全体の進捗状況' }}: <strong>{{ progress.percent }}%</strong> ({{ progress.completed }} / {{ progress.total }})</span>
+          <button type="button" class="btn-reset" @click="resetForm">{{ ui.btnReset || 'デフォルト状態にリセット' }}</button>
         </div>
         <progress class="cvd-progress-bar" max="100" :value="progress.percent"></progress>
 
@@ -201,7 +201,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- フェーズ別チェックリスト -->
       <div class="phases-container">
-        <h3 class="section-title">✅ {{ ui.phaseTitle || '対応フェーズ別チェックリスト' }}</h3>
+        <h3 class="section-title">{{ ui.phaseTitle || '対応フェーズ別チェックリスト' }}</h3>
 
         <div v-for="phase in localizedPhases" :key="phase.id" class="phase-card">
           <div class="phase-header">
@@ -263,7 +263,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 全体備考 -->
       <fieldset class="section-box">
-        <legend>📝 {{ fields.generalNotes?.split('|')[0] || '全体備考・特記事項' }}</legend>
+        <legend>{{ fields.generalNotes?.split('|')[0] || '全体備考・特記事項' }}</legend>
         <p class="hint">{{ fields.generalNotes?.split('|')[1] }}</p>
         <textarea
           v-model="form.generalNotes"
@@ -294,7 +294,7 @@ const tabs = computed<OutputTab[]>(() => [
 .notice-box {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 10px 12px;
   margin-bottom: 16px;
   display: flex;
@@ -312,7 +312,7 @@ const tabs = computed<OutputTab[]>(() => [
 }
 .section-box {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 12px 14px;
   margin-bottom: 16px;
 }
@@ -325,7 +325,7 @@ const tabs = computed<OutputTab[]>(() => [
 .progress-box {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 12px 14px;
   margin-bottom: 16px;
 }
@@ -345,7 +345,7 @@ const tabs = computed<OutputTab[]>(() => [
   padding: 4px 8px;
   font-size: 0.75rem;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--sub);
 }
 .btn-reset:hover {
@@ -355,7 +355,7 @@ const tabs = computed<OutputTab[]>(() => [
 .cvd-progress-bar {
   width: 100%;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   overflow: hidden;
   margin-bottom: 10px;
 }
@@ -383,7 +383,7 @@ const tabs = computed<OutputTab[]>(() => [
   border: 1px solid var(--line);
   padding: 3px 8px;
   font-size: 0.78rem;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   color: var(--sub);
 }
@@ -401,7 +401,7 @@ const tabs = computed<OutputTab[]>(() => [
 }
 .phase-card {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg);
   padding: 12px;
 }
@@ -434,7 +434,7 @@ const tabs = computed<OutputTab[]>(() => [
   border: 1px solid var(--line);
   padding: 2px 6px;
   font-size: 0.72rem;
-  border-radius: 3px;
+  border-radius: 2px;
   cursor: pointer;
   color: var(--sub);
 }
@@ -455,8 +455,8 @@ const tabs = computed<OutputTab[]>(() => [
   padding: 8px 10px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  transition: all 0.2s;
+  border-radius: 2px;
+
 }
 .item-row.completed {
   border-color: var(--accent);

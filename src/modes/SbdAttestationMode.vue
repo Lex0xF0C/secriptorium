@@ -102,13 +102,13 @@ const tabs = computed<OutputTab[]>(() => [
       </div>
 
       <div class="notice-box">
-        <span class="notice-icon">🔒</span>
+        <span class="notice-icon"></span>
         <p class="notice-text">{{ t.sbdAttestationUi?.noticeBadge }}</p>
       </div>
 
       <!-- 基本情報 -->
       <fieldset class="section-box">
-        <legend>📋 {{ t.sbdAttestationUi?.productName?.split('|')[0] }}</legend>
+        <legend>{{ t.sbdAttestationUi?.productName?.split('|')[0] }}</legend>
         <div class="row">
           <label>{{ t.sbdAttestationUi?.productName?.split('|')[0] }}
             <input type="text" v-model="form.productName" placeholder="e.g., SafeGate-X1" />
@@ -137,7 +137,7 @@ const tabs = computed<OutputTab[]>(() => [
       <!-- 証跡充足率バー -->
       <div class="progress-box">
         <div class="progress-header">
-          <span class="progress-title">📊 Minimum Evidence Progress: <strong>{{ progressPercent }}%</strong> ({{ checkedCount }} / {{ totalCount }})</span>
+          <span class="progress-title">Minimum Evidence Progress: <strong>{{ progressPercent }}%</strong> ({{ checkedCount }} / {{ totalCount }})</span>
           <button type="button" class="btn-reset" @click="resetForm">{{ t.sbdAttestationUi?.btnReset }}</button>
         </div>
         <progress class="sbd-progress-bar" max="100" :value="progressPercent"></progress>
@@ -166,7 +166,7 @@ const tabs = computed<OutputTab[]>(() => [
 
           <!-- Playbook 解説 -->
           <details class="playbook-details">
-            <summary>📘 Playbook Guidance & Examples</summary>
+            <summary>Playbook Guidance & Examples</summary>
             <div class="details-content">
               <p class="details-explanation"><strong>Objective:</strong> {{ item.explanation }}</p>
               <p class="details-examples-title"><strong>Evidence Examples:</strong></p>
@@ -207,7 +207,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 特記事項 -->
       <fieldset class="section-box">
-        <legend>📝 {{ t.sbdAttestationUi?.generalNotes?.split('|')[0] }}</legend>
+        <legend>{{ t.sbdAttestationUi?.generalNotes?.split('|')[0] }}</legend>
         <textarea v-model="form.generalNotes" rows="3" placeholder="Optional notes"></textarea>
       </fieldset>
     </section>
@@ -221,37 +221,37 @@ const tabs = computed<OutputTab[]>(() => [
 .toast-bar { margin-bottom: 12px; }
 .toast-text { color: var(--accent); font-weight: 600; }
 .notice-box {
-  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 2px;
   padding: 10px 12px; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start;
 }
 .notice-icon { font-size: 1.1rem; }
 .notice-text { margin: 0; font-size: 0.82rem; color: var(--ink); line-height: 1.4; }
-.section-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }
+.section-box { border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; margin-bottom: 16px; }
 .progress-box {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 2px;
   padding: 12px 14px; margin-bottom: 16px;
 }
 .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .progress-title { font-size: 0.9rem; color: var(--ink); }
 .btn-reset { font-size: 0.78rem; padding: 3px 8px; background: var(--bg); }
-.sbd-progress-bar { width: 100%; height: 10px; border-radius: 5px; appearance: none; border: none; background-color: var(--line); }
-.sbd-progress-bar::-webkit-progress-value { background-color: var(--accent); border-radius: 5px; }
+.sbd-progress-bar { width: 100%; height: 10px; border-radius: 2px; appearance: none; border: none; background-color: var(--line); }
+.sbd-progress-bar::-webkit-progress-value { background-color: var(--accent); border-radius: 2px; }
 .checklist-section { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .checklist-section h3 { font-size: 1rem; margin: 0 0 4px 0; color: var(--ink); }
 .evidence-card {
-  border: 1px solid var(--line); border-radius: 6px; padding: 12px;
-  background: var(--panel); transition: all 0.2s ease;
+  border: 1px solid var(--line); border-radius: 2px; padding: 12px;
+  background: var(--panel);
 }
 .evidence-card.checked { border-color: var(--accent); background: rgba(76, 184, 203, 0.05); }
 .evidence-checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer; flex-wrap: wrap; }
 .evidence-checkbox input[type="checkbox"] { width: auto; cursor: pointer; }
 .item-title { font-size: 0.92rem; font-weight: 600; color: var(--ink); }
-.playbook-tag { font-size: 0.72rem; background: var(--bg); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; color: var(--sub); }
+.playbook-tag { font-size: 0.72rem; background: var(--bg); border: 1px solid var(--line); padding: 1px 6px; border-radius: 2px; color: var(--sub); }
 .item-desc { font-size: 0.82rem; color: var(--sub); margin: 6px 0 6px 24px; line-height: 1.35; }
 .cra-badge { font-size: 0.72rem; color: var(--accent); margin-left: 24px; display: inline-block; font-weight: 600; }
 .playbook-details { margin: 8px 0 8px 24px; font-size: 0.82rem; color: var(--sub); }
 .playbook-details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-.details-content { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; margin-top: 6px; }
+.details-content { background: var(--bg); border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; margin-top: 6px; }
 .details-explanation { margin: 0 0 6px 0; line-height: 1.4; color: var(--ink); }
 .details-examples-title { margin: 0 0 4px 0; color: var(--ink); }
 .details-content ul { margin: 0; padding-left: 1.2em; }
@@ -260,7 +260,7 @@ const tabs = computed<OutputTab[]>(() => [
 .preset-label-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .detail-label { font-size: 0.78rem; font-weight: 600; color: var(--ink); }
 .preset-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
-.btn-preset-chip { font-size: 0.72rem; padding: 2px 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.btn-preset-chip { font-size: 0.72rem; padding: 2px 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 2px; cursor: pointer; }
 .btn-preset-chip:hover { border-color: var(--accent); color: var(--accent); }
 .evidence-detail-box input { padding: 5px 8px; font-size: 0.82rem; }
 </style>

@@ -131,7 +131,7 @@ const tabs = computed<OutputTab[]>(() => [
       <h2>SBOM / VEX (CycloneDX 1.6) {{ t.sbomUi.authoring }}</h2>
       
       <div class="demo">
-        <span>💡 {{ t.sbomUi.trySampleData }}</span>
+        <span>{{ t.sbomUi.trySampleData }}</span>
         <button type="button" @click="loadDemo">{{ t.sbomUi.loadDemoData }}</button>
       </div>
 
@@ -141,7 +141,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 基本情報 -->
       <fieldset class="section-box">
-        <legend>📦 {{ t.sbomUi.targetProductInfo }}</legend>
+        <legend>{{ t.sbomUi.targetProductInfo }}</legend>
         <div class="row">
           <label>{{ t.sbomUi.productName }}
             <input type="text" v-model="form.appName" placeholder="e.g., SafeGate-X1" />
@@ -164,7 +164,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 部品表 (SBOM Components) -->
       <fieldset class="section-box">
-        <legend>🧩 {{ t.sbomUi.componentsLegend }}</legend>
+        <legend>{{ t.sbomUi.componentsLegend }}</legend>
 
         <div v-for="(c, idx) in form.components" :key="c.id" class="comp">
           <div class="r1">
@@ -183,11 +183,11 @@ const tabs = computed<OutputTab[]>(() => [
           </div>
         </div>
 
-        <button type="button" class="primary" @click="addComp">+ {{ t.vex?.btnAddProd || '部品を追加' }}</button>
+        <button type="button" class="primary" @click="addComp">{{ t.sbomUi.addComponent }}</button>
 
         <!-- Excel / TSV bulk paste -->
         <details class="tsv-details">
-          <summary>📋 {{ t.sbomUi.bulkImportSummary }}</summary>
+          <summary>{{ t.sbomUi.bulkImportSummary }}</summary>
           <p class="hint">{{ t.sbomUi.pasteGuide }}</p>
           <textarea v-model="pasteText" rows="4" :placeholder="t.sbomUi.pasteHeaderPh"></textarea>
           <div class="tsv-actions">
@@ -201,7 +201,7 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- VEX 判定 (Vulnerability Statements) -->
       <fieldset class="section-box">
-        <legend>🛡️ {{ t.sbomUi.vexLegend }}</legend>
+        <legend>{{ t.sbomUi.vexLegend }}</legend>
 
         <div v-for="(s, idx) in form.statements" :key="s.id" class="stmt">
           <div class="r1">
@@ -231,10 +231,10 @@ const tabs = computed<OutputTab[]>(() => [
           </div>
         </div>
 
-        <button type="button" class="primary" @click="addStmt">+ {{ t.sbomUi.addVexStatement }}</button>
+        <button type="button" class="primary" @click="addStmt">{{ t.sbomUi.addVexStatement }}</button>
 
         <details class="tsv-details">
-          <summary>📋 {{ t.sbomUi.stmtImportSummary }}</summary>
+          <summary>{{ t.sbomUi.stmtImportSummary }}</summary>
           <p class="hint">{{ t.sbomUi.stmtPasteGuide }}</p>
           <textarea v-model="stmtPasteText" rows="4" :placeholder="t.sbomUi.stmtPastePh"></textarea>
           <div class="tsv-actions">
@@ -245,16 +245,16 @@ const tabs = computed<OutputTab[]>(() => [
         </details>
 
         <ul v-if="importWarnings.length" class="check-list import-warnings">
-          <li v-for="(w, i) in importWarnings" :key="i" class="ng">⚠️ {{ w }}</li>
+          <li v-for="(w, i) in importWarnings" :key="i" class="ng">{{ w }}</li>
         </ul>
       </fieldset>
 
       <!-- バリデーションチェック一覧 -->
       <fieldset class="section-box">
-        <legend>🔍 {{ t.sbomUi.qualityChecklist }}</legend>
+        <legend>{{ t.sbomUi.qualityChecklist }}</legend>
         <ul class="check-list">
           <li v-for="(chk, idx) in checks" :key="idx" :class="{ ng: !chk.ok }">
-            {{ chk.ok ? '✅' : '⚠️' }} [{{ chk.scope.toUpperCase() }}] {{ chk.label }}
+            {{ chk.ok ? '' : '' }} [{{ chk.scope.toUpperCase() }}] {{ chk.label }}
           </li>
         </ul>
       </fieldset>
@@ -265,11 +265,11 @@ const tabs = computed<OutputTab[]>(() => [
 </template>
 
 <style scoped>
-.demo { border: 1px dashed var(--accent); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.demo { border: 1px dashed var(--accent); border-radius: 2px; padding: 8px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
 .toast-bar { margin-bottom: 12px; }
 .toast-text { color: var(--accent); font-weight: 600; }
-.section-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }
-.comp, .stmt { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg); }
+.section-box { border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; margin-bottom: 16px; }
+.comp, .stmt { border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg); }
 .comp .r1 { display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 8px; margin-bottom: 6px; }
 .comp .r2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .stmt .r1 { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-bottom: 6px; }

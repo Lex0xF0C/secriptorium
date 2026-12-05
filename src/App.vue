@@ -47,7 +47,7 @@ const switchMode = (mode: any) => {
 <template>
   <header class="top">
     <div class="header-main-bar">
-      <h1>Secriptorium - {{ t.ui.h1 }}</h1>
+      <h1>Secriptorium</h1>
       <!-- 言語切替スイッチャー -->
       <div class="lang-switcher" role="group" aria-label="Language Switcher">
         <button
@@ -56,7 +56,7 @@ const switchMode = (mode: any) => {
           :class="{ active: lang === 'en' }"
           @click="setLanguage('en')"
         >
-          🇬🇧 English
+          English
         </button>
         <button
           type="button"
@@ -64,11 +64,11 @@ const switchMode = (mode: any) => {
           :class="{ active: lang === 'ja' }"
           @click="setLanguage('ja')"
         >
-          🇯🇵 日本語
+          日本語
         </button>
       </div>
     </div>
-    <p>{{ t.ui.intro }}</p>
+    <p>{{ t.ui.appTagline }}</p>
 
     <div class="modes" role="tablist">
       <button
@@ -116,12 +116,12 @@ const switchMode = (mode: any) => {
 .btn-lang {
   padding: 4px 10px;
   font-size: 0.85rem;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--ink);
   cursor: pointer;
-  transition: all 0.2s ease;
+
 }
 .btn-lang:hover {
   border-color: var(--accent);

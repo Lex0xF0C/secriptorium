@@ -57,7 +57,7 @@ const downloadJson = () => {
     <div class="cols notice-cols">
       <div class="panel notice-panel">
         <div class="notice-inner">
-          <span class="notice-icon">🔒</span>
+          <span class="notice-icon"></span>
           <p class="hint notice-text">
             {{ ui.gnaConstraintNotice || "完全ブラウザ完結モード：ツール側でデータやIDの重複履歴は保持されません。重複排除やバックアップは自社の管理台帳（Git等）で必ず行ってください。" }}
           </p>
@@ -69,7 +69,7 @@ const downloadJson = () => {
     <div class="cols notice-cols" v-if="errors.length > 0">
       <div class="panel error-panel">
         <ul class="check-list">
-          <li v-for="(err, idx) in errors" :key="idx" class="ng">⚠️ {{ err }}</li>
+          <li v-for="(err, idx) in errors" :key="idx" class="ng">{{ err }}</li>
         </ul>
       </div>
     </div>

@@ -102,6 +102,7 @@ export interface AdvisoryI18n {
 
 export const I18N_JA: AdvisoryI18n = {
   "ui": {
+    "appTagline": "表計算ソフトで管理している脆弱性・ソフトウェア資産・バージョン情報を、機械可読な形式へ移行するための、ブラウザ完結のツールです。入力した内容は外部へ送信されません。",
     "h1": "脆弱性アドバイザリ作成ツール",
     "intro": "入力した内容はこのブラウザの中だけで処理され、外部には送信されません。右側のMarkdownをコピーして、自社サイトや社内ポータルに貼り付けられます。",
     "clear": "入力を消去",
@@ -191,16 +192,16 @@ export const I18N_JA: AdvisoryI18n = {
     "fLvl": "（{l}）",
     "fLint": "公開前に確認が必要な項目：あと{n}件",
     "lintOk": "必須項目はそろっています",
-    "copyTsv": "📋 Excel用空テンプレート（見出し行）をコピー",
+    "copyTsv": "Excel用空テンプレート（見出し行）をコピー",
     "copiedTsv": "製品テーブルの見出し行（TSV）をコピーしました。Excel等に貼り付けて編集できます。",
     "presetSuccess": "定型文を挿入しました",
     
     // security.txt用のUI文言
     "securityTxtTitle": "security.txt 作成ツール",
     "securityTxtSubtitle": "RFC 9116 に準拠した security.txt をブラウザ上で安全に作成・コピーできます。",
-    "copySecurityTxt": "📋 security.txt をコピー",
+    "copySecurityTxt": "security.txt をコピー",
     "copiedSecurityTxt": "security.txt の内容をクリップボードにコピーしました。",
-    "dlSecurityTxt": "💾 security.txt をダウンロード",
+    "dlSecurityTxt": "security.txt をダウンロード",
 
     // GNA (BCP-06) モード用の UI 文言
     "modeGna": "GNA / BCP-06 支援",
@@ -347,16 +348,16 @@ export const I18N_JA: AdvisoryI18n = {
     "summaryLabel": "調査の全体概要",
     "summaryPh": "本脆弱性に対する自社製品群の影響調査結果です。",
     "prodSectionTitle": "製品別ステータス設定",
-    "modeForm": "📝 フォーム入力 (1件ずつ)",
-    "modePaste": "📋 Excelコピペ (TSV一括)",
-    "btnCopyTsv": "📋 現在の表をExcel用にコピー",
-    "btnCopyHeader": "📋 Excel用空テンプレート（見出し行）をコピー",
+    "modeForm": "フォーム入力 (1件ずつ)",
+    "modePaste": "Excelコピペ (TSV一括)",
+    "btnCopyTsv": "現在の表をExcel用にコピー",
+    "btnCopyHeader": "Excel用空テンプレート（見出し行）をコピー",
     "btnAddProd": "+ 製品を追加",
     "btnDelProd": "この製品を削除",
     "btnImportAppend": "+ 一括追加（表の末尾に追加）",
-    "btnImportReplace": "🔄 既存の表を上書き",
-    "btnExportPaste": "📤 現在の表をここに出力",
-    "pasteGuideTitle": "💡 Excelコピペのフォーマットルールと指定文言",
+    "btnImportReplace": "既存の表を上書き",
+    "btnExportPaste": "現在の表をここに出力",
+    "pasteGuideTitle": "Excelコピペのフォーマットルールと指定文言",
     "pasteGuideIntro": "Excelのセルをコピーして貼り付ける場合、以下の5列（タブ区切り）の順で並べてください。",
     "pastePh": "製品名\tバージョン\tステータス\t影響なし理由\t補足メモ\nGateway Appliance\tv2.4以前\t影響なし\t該当コード未搭載\t機能オフのため影響なし\nSensor Node\tv1.0.0\t影響あり\t\t次回FWで修正予定",
     "refsLabel": "参照リンク (URL)",
@@ -403,15 +404,15 @@ export const I18N_JA: AdvisoryI18n = {
   "cvdUi": {
     "cvdTitle": "CVDポリシー作成ツール",
     "cvdSubtitle": "ENISAのガイドラインおよびCRA要件に準拠した「協調的な脆弱性開示ポリシー」をブラウザ上で作成・コピーできます。",
-    "copyCvd": "📋 CVDポリシーをコピー",
+    "copyCvd": "CVDポリシーをコピー",
     "copiedCvd": "CVDポリシーの内容をクリップボードにコピーしました。",
-    "dlCvd": "💾 CVDポリシーをダウンロード (.md)",
-    "presetTitle": "💡 クイックセットアップ（組織の体制に合わせて選択すると文面が自動補完されます）"
+    "dlCvd": "CVDポリシーをダウンロード (.md)",
+    "presetTitle": "クイックセットアップ（組織の体制に合わせて選択すると文面が自動補完されます）"
   },
   "cvdPresets": [
     {
       "id": "standard",
-      "label": "🏢 標準（中小・一般組織）",
+      "label": "標準（中小・一般組織）",
       "desc": "一般的な製品・サービスを提供する組織向けの実用的な標準設定です。",
       "values": {
         "scope": "当社が提供するWEBサービス、モバイルアプリケーション、および公開製品。※サードパーティ製サービスや外部ホスティングインフラは対象外です。",
@@ -424,7 +425,7 @@ export const I18N_JA: AdvisoryI18n = {
     },
     {
       "id": "enterprise",
-      "label": "🏛️ エンタープライズ（大手・PSIRT）",
+      "label": "エンタープライズ（大手・PSIRT）",
       "desc": "専任のPSIRTや厳正な法務プロセスを持つ組織向けの厳格な設定です。",
       "values": {
         "scope": "当社およびグループ会社が所有・管理するすべての製品、ファームウェア、クラウドサービス、およびドメイン。",
@@ -437,7 +438,7 @@ export const I18N_JA: AdvisoryI18n = {
     },
     {
       "id": "oss",
-      "label": "🌿 OSS / 個人・小規模開発",
+      "label": "OSS / 個人・小規模開発",
       "desc": "リソースが限られたオープンソースプロジェクトや少人数チーム向けです。",
       "values": {
         "scope": "本リポジトリで管理されているソースコードおよび公式配布バイナリ。",
@@ -458,10 +459,10 @@ export const I18N_JA: AdvisoryI18n = {
   "gnaUi": {
     "gnaTitle": "GNA (GCVE Numbering Authority) 支援ツール",
     "gnaSubtitle": "BCP-06 準拠の Conformance JSON やメタデータをブラウザ内でサポートします。",
-    "copyGnaJson": "📋 Conformance JSON をコピー",
+    "copyGnaJson": "Conformance JSON をコピー",
     "copiedGnaJson": "Conformance JSON をクリップボードにコピーしました。",
-    "dlGnaJson": "💾 Conformance JSON をダウンロード",
-    "gnaConstraintNotice": "🔒 完全ブラウザ完結モード：ツール側でデータやIDの重複履歴は保持されません。重複排除やバックアップは自社の管理台帳（Git等）で必ず行ってください。"
+    "dlGnaJson": "Conformance JSON をダウンロード",
+    "gnaConstraintNotice": "完全ブラウザ完結モード：ツール側でデータやIDの重複履歴は保持されません。重複排除やバックアップは自社の管理台帳（Git等）で必ず行ってください。"
   },
   "craGuideUi": {
     "badge": "開発者・SME向けガイド",
@@ -511,18 +512,18 @@ export const I18N_JA: AdvisoryI18n = {
     "generalNotesPh": "非公開情報、検証環境、ステークホルダーとの事前調整メモなど",
     "title": "CVDプロセス管理・タイムライン生成",
     "subtitle": "脆弱性の受領から検証・修正・協調公表までの全工程をチェックリストとタイムラインで一元管理します。",
-    "copyMd": "📋 Markdown進捗レポートをコピー",
+    "copyMd": "Markdown進捗レポートをコピー",
     "copiedMd": "Markdown進捗レポートをクリップボードにコピーしました。",
-    "dlMd": "💾 Markdown進捗レポートをダウンロード (.md)",
-    "copyJson": "📋 JSONデータをコピー",
+    "dlMd": "Markdown進捗レポートをダウンロード (.md)",
+    "copyJson": "JSONデータをコピー",
     "copiedJson": "JSONデータをクリップボードにコピーしました。",
-    "dlJson": "💾 JSONデータをダウンロード (.json)",
-    "noticeBadge": "🔒 完全ブラウザ完結：本ツールはサーバーへデータを送信・保存しません。進捗状態を保存したい場合は「Markdown」または「JSON」をダウンロードして記録を保持してください。",
+    "dlJson": "JSONデータをダウンロード (.json)",
+    "noticeBadge": "完全ブラウザ完結：本ツールはサーバーへデータを送信・保存しません。進捗状態を保存したい場合は「Markdown」または「JSON」をダウンロードして記録を保持してください。",
     "progressLabel": "全体の進捗状況",
     "completedCount": "完了ステップ",
     "phaseTitle": "対応フェーズ別チェックリスト",
-    "timelineTitle": "📅 プロセス進捗タイムライン",
-    "btnReset": "🔄 デフォルト状態にリセット",
+    "timelineTitle": "プロセス進捗タイムライン",
+    "btnReset": "デフォルト状態にリセット",
     "resetConfirm": "チェックリストの入力をデフォルト初期状態に戻します。よろしいですか？",
     "filterAll": "すべて表示",
     "filterPending": "未完了のみ",
@@ -627,15 +628,15 @@ export const I18N_JA: AdvisoryI18n = {
     "resetToast": "初期状態にリセットしました",
     "title": "セキュア・バイ・デザイン 最低限の証跡 (Minimum Evidence) アテステーション生成",
     "subtitle": "ENISA Playbook 4.13, 4.14 および CRA 要件に基づき、製品のセキュリティ品質を示す最小限の証跡（Minimum Evidence）を人間用・機械処理可能形式で生成します。",
-    "noticeBadge": "🔒 完全ブラウザ完結：作成されたアテステーション・証跡宣言データはサーバーへ送信されません。生成された Markdown や CycloneDX 1.6 CDXA (JSON) を保存して管理してください。",
+    "noticeBadge": "完全ブラウザ完結：作成されたアテステーション・証跡宣言データはサーバーへ送信されません。生成された Markdown や CycloneDX 1.6 CDXA (JSON) を保存して管理してください。",
     "productName": "対象製品名|証跡を宣言する製品・モジュール名（例: SafeGate-X1）",
     "productVersion": "製品バージョン|例: v2.1.0 / Firmware 1.0.4",
     "asserterName": "適合宣言者・組織名|適合性を宣言する個人・チーム・企業名（例: 株式会社サンプル PSIRT）",
     "asserterRole": "担当役割|例: Product Security Lead / 開発責任者",
     "assessmentDate": "評価・宣言実施日",
-    "checklistTitle": "✅ 最低限の証跡（Minimum Evidence）チェックリスト",
+    "checklistTitle": "最低限の証跡（Minimum Evidence）チェックリスト",
     "generalNotes": "特記事項・補足コメント|テスト結果のURL、内部Wiki、例外事項など",
-    "btnReset": "🔄 チェックリストを初期化",
+    "btnReset": "チェックリストを初期化",
     "resetConfirm": "すべてのチェックと証跡メモを初期化します。よろしいですか？"
   },
   "sbdAttestationItems": [
@@ -781,6 +782,7 @@ export const I18N_JA: AdvisoryI18n = {
     }
   ],
   "sbomUi": {
+    "addComponent": "部品を追加",
     "selectReason": "― 理由を選択 ―",
     "pasteGuide": "Excel（または CSV）の行をコピーして、下に貼り付けてください。列は「名前、バージョン、サプライヤー、エコシステム、種別」です。見出し行は自動で判別します（英語・日本語）。外部へは送信されません。",
     "copyTemplate": "Excel 用ひな形をコピー",

@@ -12,9 +12,9 @@ export interface EvidenceItem {
   playbookTitle: string
   title: string
   description: string
-  explanation: string // ★ Playbook の背景・解説
-  examples: string[]  // ★ 具体的な証跡の例
-  presets: EvidencePreset[] // ★ ワンタップ入力プリセット
+  explanation: string // Playbook の背景・解説
+  examples: string[]  // 具体的な証跡の例
+  presets: EvidencePreset[] // ワンタップ入力プリセット
   craRef: string
   checked: boolean
   evidenceDetail: string

@@ -177,25 +177,25 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- お助けシナリオプリセット -->
       <div class="preset-section">
-        <label class="scenario-title">💡 {{ t.cvssUi.scenariosTitle }}</label>
+        <label class="scenario-title">{{ t.cvssUi.scenariosTitle }}</label>
         <div class="preset-cards">
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">🌐 {{ t.cvssUi.scenarioRceTitle }}</div>
+            <div class="preset-header">{{ t.cvssUi.scenarioRceTitle }}</div>
             <div class="preset-desc">{{ t.cvssUi.scenarioRceDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N')">
-            <div class="preset-header">🖱️ {{ t.cvssUi.scenarioXssTitle }}</div>
+            <div class="preset-header">{{ t.cvssUi.scenarioXssTitle }}</div>
             <div class="preset-desc">{{ t.cvssUi.scenarioXssDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">🛡️ {{ t.cvssUi.scenarioAdjTitle }}</div>
+            <div class="preset-header">{{ t.cvssUi.scenarioAdjTitle }}</div>
             <div class="preset-desc">{{ t.cvssUi.scenarioAdjDesc }}</div>
           </div>
 
           <div class="preset-card" @click="applyPreset('CVSS:3.1/AV:L/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H')">
-            <div class="preset-header">💻 {{ t.cvssUi.scenarioPrivTitle }}</div>
+            <div class="preset-header">{{ t.cvssUi.scenarioPrivTitle }}</div>
             <div class="preset-desc">{{ t.cvssUi.scenarioPrivDesc }}</div>
           </div>
         </div>
@@ -281,7 +281,7 @@ const tabs = computed<OutputTab[]>(() => [
 .metric-opt-label {
   cursor: pointer;
   padding: 4px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   margin: 2px 0;
 }
 .mono-code {
@@ -295,7 +295,7 @@ const tabs = computed<OutputTab[]>(() => [
 .score-tower {
   margin-top: 14px;
   padding: 16px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg);
   border: 1px solid var(--line);
   text-align: center;
@@ -312,7 +312,7 @@ const tabs = computed<OutputTab[]>(() => [
 }
 .score-badge {
   padding: 3px 10px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-weight: 600;
   font-size: 0.85rem;
   background: var(--line);
@@ -328,7 +328,7 @@ const tabs = computed<OutputTab[]>(() => [
   margin-top: 14px;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -342,10 +342,10 @@ const tabs = computed<OutputTab[]>(() => [
 .preset-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.2s;
+
   display: flex;
   flex-direction: column;
   gap: 3px;

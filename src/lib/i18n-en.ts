@@ -2,6 +2,7 @@ import type { AdvisoryI18n } from './i18n-ja'
 
 export const I18N_EN: AdvisoryI18n = {
   "ui": {
+    "appTagline": "A browser-only toolkit that helps teams move vulnerability, software-asset and version data from spreadsheets to machine-readable formats. Nothing you enter leaves your browser.",
     "h1": "Vulnerability Advisory Authoring Tool",
     "intro": "All entered data is processed entirely within your browser and is never sent externally. Copy the generated Markdown to publish on your security advisory portal.",
     "clear": "Clear Inputs",
@@ -91,15 +92,15 @@ export const I18N_EN: AdvisoryI18n = {
     "fLvl": "({l})",
     "fLint": "Pre-publication review items remaining: {n}",
     "lintOk": "All required review items are fulfilled.",
-    "copyTsv": "📋 Copy Empty Excel Header (TSV)",
+    "copyTsv": "Copy Empty Excel Header (TSV)",
     "copiedTsv": "Copied TSV header row to clipboard. You can paste it directly into Excel.",
     "presetSuccess": "Inserted template text",
 
     "securityTxtTitle": "security.txt Generator",
     "securityTxtSubtitle": "Safely generate and copy an RFC 9116 compliant security.txt file directly in your browser.",
-    "copySecurityTxt": "📋 Copy security.txt",
+    "copySecurityTxt": "Copy security.txt",
     "copiedSecurityTxt": "Copied security.txt content to clipboard.",
-    "dlSecurityTxt": "💾 Download security.txt",
+    "dlSecurityTxt": "Download security.txt",
 
     "modeGna": "GNA / BCP-06 Support",
     "modeCvdProcess": "CVD Process Tracking",
@@ -243,16 +244,16 @@ export const I18N_EN: AdvisoryI18n = {
     "summaryLabel": "Investigation Summary",
     "summaryPh": "Vulnerability impact analysis results across our product portfolio.",
     "prodSectionTitle": "Product Status Configuration",
-    "modeForm": "📝 Form Input (Single Item)",
-    "modePaste": "📋 Excel Copy-Paste (TSV Bulk)",
-    "btnCopyTsv": "📋 Copy Current Table for Excel",
-    "btnCopyHeader": "📋 Copy Empty Excel Header (TSV)",
+    "modeForm": "Form Input (Single Item)",
+    "modePaste": "Excel Copy-Paste (TSV Bulk)",
+    "btnCopyTsv": "Copy Current Table for Excel",
+    "btnCopyHeader": "Copy Empty Excel Header (TSV)",
     "btnAddProd": "+ Add Product",
     "btnDelProd": "Delete Product",
     "btnImportAppend": "+ Append to Table",
-    "btnImportReplace": "🔄 Overwrite Existing Table",
-    "btnExportPaste": "📤 Export Table Content Here",
-    "pasteGuideTitle": "💡 Excel Copy-Paste Format & Required Statements",
+    "btnImportReplace": "Overwrite Existing Table",
+    "btnExportPaste": "Export Table Content Here",
+    "pasteGuideTitle": "Excel Copy-Paste Format & Required Statements",
     "pasteGuideIntro": "When pasting cells copied from Excel, arrange columns in the following 5-tab-separated order:",
     "pastePh": "Product\tVersion\tStatus\tJustification\tNotes\nGateway Appliance\tv2.4 and earlier\tNot Affected\tCode Not Present\tFeature disabled by default\nSensor Node\tv1.0.0\tAffected\t\tFix scheduled in next FW release",
     "refsLabel": "Reference Links (URLs)",
@@ -299,15 +300,15 @@ export const I18N_EN: AdvisoryI18n = {
   "cvdUi": {
     "cvdTitle": "CVD Policy Generator",
     "cvdSubtitle": "Generate a Coordinated Vulnerability Disclosure (CVD) policy aligned with ENISA guidelines and CRA requirements.",
-    "copyCvd": "📋 Copy CVD Policy",
+    "copyCvd": "Copy CVD Policy",
     "copiedCvd": "Copied CVD policy content to clipboard.",
-    "dlCvd": "💾 Download CVD Policy (.md)",
-    "presetTitle": "💡 Quick Setup Presets (Select an organizational profile to auto-fill templates)"
+    "dlCvd": "Download CVD Policy (.md)",
+    "presetTitle": "Quick Setup Presets (Select an organizational profile to auto-fill templates)"
   },
   "cvdPresets": [
     {
       "id": "standard",
-      "label": "🏢 Standard (SMEs & General Vendors)",
+      "label": "Standard (SMEs & General Vendors)",
       "desc": "Practical default configuration for standard commercial product and service vendors.",
       "values": {
         "scope": "All web applications, mobile services, and published software products directly owned by our company. * Third-party hosted infrastructures are excluded.",
@@ -320,7 +321,7 @@ export const I18N_EN: AdvisoryI18n = {
     },
     {
       "id": "enterprise",
-      "label": "🏛️ Enterprise / Dedicated PSIRT",
+      "label": "Enterprise / Dedicated PSIRT",
       "desc": "Strict settings for enterprise environments with dedicated PSIRT teams and legal processes.",
       "values": {
         "scope": "All products, firmware, cloud platforms, and network domains managed across our corporate group.",
@@ -333,7 +334,7 @@ export const I18N_EN: AdvisoryI18n = {
     },
     {
       "id": "oss",
-      "label": "🌿 Open Source / Individual Developer",
+      "label": "Open Source / Individual Developer",
       "desc": "Streamlined rules for open source projects and small maintainer teams.",
       "values": {
         "scope": "Source code repositories and official release binaries under this project.",
@@ -354,10 +355,10 @@ export const I18N_EN: AdvisoryI18n = {
   "gnaUi": {
     "gnaTitle": "GNA (GCVE Numbering Authority) Support Tool",
     "gnaSubtitle": "Generate BCP-06 compliant Conformance JSON and metadata entirely in browser.",
-    "copyGnaJson": "📋 Copy Conformance JSON",
+    "copyGnaJson": "Copy Conformance JSON",
     "copiedGnaJson": "Copied Conformance JSON to clipboard.",
-    "dlGnaJson": "💾 Download Conformance JSON",
-    "gnaConstraintNotice": "🔒 Client-Side Mode: No data or ID assignment history is stored on any server. Maintain deduplication tracking in your local Git or registry logs."
+    "dlGnaJson": "Download Conformance JSON",
+    "gnaConstraintNotice": "Client-Side Mode: No data or ID assignment history is stored on any server. Maintain deduplication tracking in your local Git or registry logs."
   },
   "craGuideUi": {
     "badge": "Guide for developers & SMEs",
@@ -407,18 +408,18 @@ export const I18N_EN: AdvisoryI18n = {
     "generalNotesPh": "Confidential information, test environments, notes from prior coordination with stakeholders, etc.",
     "title": "CVD Process Tracking & Timeline",
     "subtitle": "Manage the entire vulnerability lifecycle from intake to verification, remediation, and disclosure using interactive checklists and timelines.",
-    "copyMd": "📋 Copy Markdown Progress Report",
+    "copyMd": "Copy Markdown Progress Report",
     "copiedMd": "Copied Markdown progress report to clipboard.",
-    "dlMd": "💾 Download Markdown Progress Report (.md)",
-    "copyJson": "📋 Copy JSON Data",
+    "dlMd": "Download Markdown Progress Report (.md)",
+    "copyJson": "Copy JSON Data",
     "copiedJson": "Copied JSON data to clipboard.",
-    "dlJson": "💾 Download JSON Backup (.json)",
-    "noticeBadge": "🔒 Client-Side Only: No data is sent or saved on servers. Download Markdown or JSON backups to preserve your tracking records.",
+    "dlJson": "Download JSON Backup (.json)",
+    "noticeBadge": "Client-Side Only: No data is sent or saved on servers. Download Markdown or JSON backups to preserve your tracking records.",
     "progressLabel": "Overall Progress",
     "completedCount": "Completed Steps",
     "phaseTitle": "Phase Checklist",
-    "timelineTitle": "📅 Milestone Timeline",
-    "btnReset": "🔄 Reset to Default",
+    "timelineTitle": "Milestone Timeline",
+    "btnReset": "Reset to Default",
     "resetConfirm": "Are you sure you want to reset the checklist to initial default state?",
     "filterAll": "Show All",
     "filterPending": "Pending Only",
@@ -523,15 +524,15 @@ export const I18N_EN: AdvisoryI18n = {
     "resetToast": "Reset completed",
     "title": "Secure by Design Minimum Evidence Attestation Generator",
     "subtitle": "Generate human-readable and machine-processable (CycloneDX 1.6 CDXA) attestation declarations for CRA compliance based on ENISA Playbook 4.13 & 4.14.",
-    "noticeBadge": "🔒 Client-Side Only: Attestation data is processed locally and never transmitted to any server. Download Markdown or CycloneDX 1.6 CDXA JSON to preserve your records.",
+    "noticeBadge": "Client-Side Only: Attestation data is processed locally and never transmitted to any server. Download Markdown or CycloneDX 1.6 CDXA JSON to preserve your records.",
     "productName": "Target Product Name|Name of product or module being attested (e.g., SafeGate-X1)",
     "productVersion": "Product Version|e.g., v2.1.0 / Firmware 1.0.4",
     "asserterName": "Asserter / Organization Name|Name of entity making declaration (e.g., Sample Corp PSIRT)",
     "asserterRole": "Asserter Role|e.g., Product Security Lead / Development Director",
     "assessmentDate": "Assessment Date",
-    "checklistTitle": "✅ Minimum Evidence Checklist",
+    "checklistTitle": "Minimum Evidence Checklist",
     "generalNotes": "General Notes & Comments|Test result URLs, internal wiki links, or exception notes",
-    "btnReset": "🔄 Reset Checklist",
+    "btnReset": "Reset Checklist",
     "resetConfirm": "Are you sure you want to reset all checks and evidence notes?"
   },
   "sbdAttestationItems": [
@@ -677,6 +678,7 @@ export const I18N_EN: AdvisoryI18n = {
     }
   ],
   "sbomUi": {
+    "addComponent": "Add Component",
     "selectReason": "— Select a justification —",
     "pasteGuide": "Copy rows from Excel (or CSV) and paste them below. Columns: Name, Version, Supplier, Ecosystem, Type. A header row is detected automatically (English or Japanese). Nothing is uploaded.",
     "copyTemplate": "Copy Excel template",

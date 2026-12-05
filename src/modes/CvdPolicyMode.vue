@@ -71,7 +71,7 @@ const tabs = computed<OutputTab[]>(() => [
         <span class="status toast-text">{{ toastMsg }}</span>
       </div>
 
-      <!-- 💡 クイックセットアップ（プリセット選択） -->
+      <!-- クイックセットアップ（プリセット選択） -->
       <div class="preset-box" v-if="presets.length > 0">
         <p class="preset-title">{{ ui.presetTitle }}</p>
         <div class="preset-buttons">
@@ -151,7 +151,7 @@ const tabs = computed<OutputTab[]>(() => [
 .preset-box {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 12px;
   margin-bottom: 16px;
 }
@@ -169,14 +169,14 @@ const tabs = computed<OutputTab[]>(() => [
 .preset-btn {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 8px;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: all 0.2s ease;
+
 }
 .preset-btn:hover {
   border-color: var(--accent);

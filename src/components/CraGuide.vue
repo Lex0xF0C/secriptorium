@@ -30,7 +30,6 @@ const selectMode = (key: ModeKey) => {
   <aside class="cra-guide-panel" :aria-label="ui.title">
     <div class="cra-guide-header" @click="toggleGuide">
       <div class="cra-guide-title">
-        <span class="cra-icon">🇪🇺</span>
         <h3>{{ ui.title }}</h3>
         <span class="cra-badge">{{ ui.badge }}</span>
       </div>
@@ -124,7 +123,7 @@ const selectMode = (key: ModeKey) => {
 .cra-guide-header {
   background: var(--panel);
   border: 1px solid var(--accent);
-  border-radius: 8px 8px 0 0;
+  border-radius: 2px;
   padding: 10px 16px;
   display: flex;
   justify-content: space-between;
@@ -134,7 +133,7 @@ const selectMode = (key: ModeKey) => {
   gap: 8px;
 }
 .cra-guide-panel:has(.cra-guide-body:not(*)) .cra-guide-header {
-  border-radius: 8px;
+  border-radius: 2px;
 }
 .cra-guide-title {
   display: flex;
@@ -155,7 +154,7 @@ const selectMode = (key: ModeKey) => {
   color: var(--accent);
   border: 1px solid var(--accent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-weight: 600;
 }
 .btn-toggle {
@@ -184,11 +183,11 @@ const selectMode = (key: ModeKey) => {
 .cra-step-card {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 12px;
   display: flex;
   flex-direction: column;
-  transition: all 0.2s ease;
+
 }
 .cra-step-card.active {
   border-color: var(--accent);

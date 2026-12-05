@@ -240,7 +240,7 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'j
       lines.push(`- ${checkMark} **${item.title}**${dateStr}`)
       lines.push(`  ${item.description}`)
       if (item.notes.trim()) {
-        lines.push(`  - 📝 ${X.memo}: ${item.notes.trim()}`)
+        lines.push(`  - ${X.memo}: ${item.notes.trim()}`)
       }
     })
     lines.push('')

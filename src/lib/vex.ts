@@ -19,7 +19,7 @@ export interface VexProduct {
   version: string
   status: VexStatus
   justification: VexJustification
-  actionCategory?: VexActionCategory // ★ 明示的分類
+  actionCategory?: VexActionCategory // 明示的分類
   detail?: string
   impactDetail?: string
 }
@@ -227,7 +227,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
   const remediations: any[] = []
   const threats: any[] = []
 
-  // ★ 明示的な actionCategory を元に CSAF 構造へ割り当て
+  // 明示的な actionCategory を元に CSAF 構造へ割り当て
   prodWithIds.forEach((p) => {
     if (!T(p.detail)) return
 
@@ -255,7 +255,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
 
   const cves = cveList(f.cve).filter(cveOk).map((c) => c.toUpperCase())
 
-  // ★1. 製品名 (p.name) ごとにグループ化する
+  // 1. 製品名 (p.name) ごとにグループ化する
   const productGroupMap = new Map<string, typeof prodWithIds>()
   prodWithIds.forEach((p) => {
     const pName = T(p.name) || 'Unknown Product'
@@ -265,7 +265,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
     productGroupMap.get(pName)!.push(p)
   })
 
-  // ★2. グループ化した製品名の下に各バージョンブランチを並べる
+  // 2. グループ化した製品名の下に各バージョンブランチを並べる
   const productBranches = Array.from(productGroupMap.entries()).map(([pName, items]) => ({
     category: 'product_name',
     name: pName,
@@ -297,7 +297,7 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
       notes: T(f.summary) ? [{ category: 'summary', title: X.summary, text: T(f.summary) }] : undefined
     },
     
-    // ★3. 重複が解消されたスマートなプロダクトツリーを出力
+    // 3. 重複が解消されたスマートなプロダクトツリーを出力
     product_tree: validProducts.length
       ? {
           branches: [
