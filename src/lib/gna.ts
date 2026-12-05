@@ -154,7 +154,7 @@ export function serializeGnaJson(profile: GnaProfile): string {
 /**
  * 入力値の簡易バリデーション（必須項目のチェック）
  */
-export function validateGnaProfile(profile: GnaProfile): string[] {
+export function validateGnaProfile(profile: GnaProfile, _lang: 'ja' | 'en' = 'ja'): string[] {
   const errors: string[] = [];
   if (!profile.gnaId || !profile.gnaId.trim()) {
     errors.push("GNA識別子（gna_id）が入力されていません。");

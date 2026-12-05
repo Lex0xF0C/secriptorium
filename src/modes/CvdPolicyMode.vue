@@ -34,7 +34,7 @@ const showToast = (msg: string) => {
 }
 
 // クイックセットアップ（言語に応じたプリセットテンプレートを適用）
-const applyPreset = (presetValues: CvdPolicyForm) => {
+const applyPreset = (presetValues: Omit<CvdPolicyForm, 'orgName' | 'contactEmail'>) => {
   form.value.scope = presetValues.scope
   form.value.reporting = presetValues.reporting
   form.value.safeHarbor = presetValues.safeHarbor

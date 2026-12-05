@@ -12,7 +12,7 @@ import GnaMode from './modes/GnaMode.vue'
 import CraGuide from './components/CraGuide.vue'
 import { useI18n } from './lib/i18n'
 
-type ModeKey = 'advisory' | 'vex' | 'sbom' | 'cvss' | 'securitytxt' | 'cvd' | 'cvdprocess' | 'sbdattestation' | 'gna'
+import type { ModeKey } from './lib/modes'
 
 const { lang, setLanguage, t } = useI18n()
 

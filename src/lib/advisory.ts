@@ -128,7 +128,8 @@ function parseCwe(s: string): { id: string; name: string } | null {
 }
 
 /** CSAF として足りない項目の名前を返す（空なら、必須項目はそろっている）。 */
-export function csafWarnings(f: AdvisoryForm): string[] {
+// TODO(P1): lang は受け取るが未使用（CSAF出力・警告の英語対応は未実装）
+export function csafWarnings(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja'): string[] {
   const w: string[] = []
   const cves = cveList(f.cve)
   if (!T(f.title)) w.push('タイトル')
@@ -147,7 +148,7 @@ export function csafWarnings(f: AdvisoryForm): string[] {
   return w
 }
 
-export function buildCsaf(f: AdvisoryForm) {
+export function buildCsaf(f: AdvisoryForm, _lang: 'ja' | 'en' = 'ja') {
   const products = f.products.filter((p) => T(p.name) || T(p.version))
   const ids = products.map((_, i) => `CSAFPID-${String(i + 1).padStart(4, '0')}`)
   const vendor = T(f.publisherName)

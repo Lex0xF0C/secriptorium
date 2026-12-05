@@ -61,7 +61,8 @@ export const defaultVexForm = emptyVexForm
 const T = (s: unknown) => (typeof s === 'string' ? s.trim() : String(s || '').trim())
 const lines = (s: string) => T(s).split('\n').map(T).filter(Boolean)
 
-export function vexWarnings(f: VexForm): string[] {
+// TODO(P1): _lang は受け取るが未使用（英語対応は未実装）
+export function vexWarnings(f: VexForm, _lang: 'ja' | 'en' = 'ja'): string[] {
   const w: string[] = []
   const cves = cveList(f.cve)
 
@@ -170,7 +171,7 @@ export function toVexTsv(products: VexProduct[]): string {
 }
 
 /** CSAF 2.0 VEX (csaf_vex) JSON の生成 */
-export function buildCsafVex(f: VexForm) {
+export function buildCsafVex(f: VexForm, _lang: 'ja' | 'en' = 'ja') {
   const validProducts = f.products.filter((p) => T(p.name) || T(p.version))
   const date = T(f.published) ? `${T(f.published)}T00:00:00Z` : ''
   const vendor = T(f.publisherName) || 'Vendor'

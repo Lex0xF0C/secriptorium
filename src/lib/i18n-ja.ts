@@ -13,7 +13,11 @@ export interface AdvisoryI18n {
   presets: Record<string, [string, string][]>;
   cwes: string[];
   cweText: Record<string, [string, string]>;
+  sbomUi?: Record<string, string>;
+  cvssUi?: Record<string, string>;
+  out?: Record<string, string>;
   vex?: {
+    metadataLegend?: string;
     title: string;
     intro: string;
     cveLabel: string;

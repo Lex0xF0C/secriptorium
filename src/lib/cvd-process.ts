@@ -28,7 +28,8 @@ export interface CvdProcessForm {
 }
 
 /** 初期フォーム状態の構築 */
-export function defaultCvdProcessForm(): CvdProcessForm {
+// TODO(P1): 以下の lang は受け取るが未使用（英語対応は未実装）
+export function defaultCvdProcessForm(_lang: 'ja' | 'en' = 'ja'): CvdProcessForm {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
@@ -122,7 +123,7 @@ export function calculateProgress(form: CvdProcessForm): { total: number; comple
 }
 
 /** 入力警告チェック */
-export function cvdProcessWarnings(form: CvdProcessForm): string[] {
+export function cvdProcessWarnings(form: CvdProcessForm, _lang: 'ja' | 'en' = 'ja'): string[] {
   const w: string[] = []
   if (!form.cveId.trim()) w.push('管理番号 / CVE ID')
   if (!form.title.trim()) w.push('脆弱性件名・タイトル')
@@ -131,7 +132,7 @@ export function cvdProcessWarnings(form: CvdProcessForm): string[] {
 }
 
 /** Markdown 進捗レポートの自動生成 */
-export function generateCvdProcessMarkdown(form: CvdProcessForm): string {
+export function generateCvdProcessMarkdown(form: CvdProcessForm, _lang: 'ja' | 'en' = 'ja'): string {
   const cve = form.cveId.trim() || '（未設定）'
   const title = form.title.trim() || '（タイトル未入力）'
   const reporter = form.reporter.trim() || '（未入力）'

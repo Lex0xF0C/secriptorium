@@ -3,7 +3,7 @@
 import { ref } from 'vue'
 import { I18N_JA } from '../lib/i18n-ja'
 
-type ModeKey = 'advisory' | 'vex' | 'sbom' | 'cvss' | 'securitytxt' | 'cvd' | 'cvdprocess' | 'gna'
+import type { ModeKey } from '../lib/modes'
 
 const props = defineProps<{
   currentMode: ModeKey
