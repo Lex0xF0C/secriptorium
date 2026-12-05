@@ -51,7 +51,7 @@
 - CSAF 2.0 / CycloneDX バリデーション機能の更なる強化
 - SBOM / VEX の拡充（ライセンス、ハッシュ、依存関係グラフの視覚化など）
 - 国際化（日英表示切り替え）の仕上げ。切り替え自体は実装済みですが、画面コードに日英の文言が一部残っており、CSAF・VEX・CVDプロセスなどの出力文は未対応で日本語のままです（辞書は `src/lib/i18n-ja.ts` / `i18n-en.ts`）
-- GNA / BCP-06 支援モードは、品質が十分になるまで無効化しています（画面には出ません）
+- GNA / BCP-06 支援モードは、品質が十分になるまで無効化しています（タブは無効表示で、選べません）
 - 他のモード（CVDプロセス管理、SbD 最低限の証跡、CRA ガイド）の説明をこの README に追加
 
 ### 出力についての注意
@@ -177,7 +177,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 - Enhanced validation checks against CSAF 2.0 and CycloneDX schemas
 - Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
 - Finish multi-language (EN/JA) support. Switching works, but some text is still inline in screens, and generated output for CSAF, VEX and the CVD process is still Japanese only (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
-- The GNA / BCP-06 mode is disabled until its quality is sufficient (it is not shown in the UI)
+- The GNA / BCP-06 mode is disabled until its quality is sufficient (its tab is shown greyed out and cannot be selected)
 - Document the CVD process, SbD evidence and CRA guide modes in this README
 
 ### Notes on Output
