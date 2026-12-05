@@ -30,6 +30,7 @@ import {
   dependenciesTemplateTsv,
   emptyFields
 } from '../lib/sbom'
+import { buildSpdx, spdxChecks, spdxAmbiguities, spdxLimits } from '../lib/spdx'
 import { cisaChecks, cisaAmbiguities, cisaLimits } from '../lib/sbom-cisa'
 import { HASH_ALGS, GENERATION_CONTEXTS, GAP_FIELDS } from '../lib/sbom-elements'
 import OutputPanel from '../components/OutputPanel.vue'
@@ -128,6 +129,10 @@ const checks = computed(() => sbomChecks(form.value, lang.value))
 const cisa = computed(() => cisaChecks(form.value, lang.value))
 const ambiguities = computed(() => cisaAmbiguities(lang.value))
 const limits = computed(() => cisaLimits(lang.value))
+const spdxNotes = computed(() => spdxChecks(form.value, lang.value))
+const spdxAmb = computed(() => spdxAmbiguities(lang.value))
+const spdxLim = computed(() => spdxLimits(lang.value))
+const spdxJson = computed(() => JSON.stringify(buildSpdx(form.value), null, 2))
 const sbomJson = computed(() => JSON.stringify(buildSbom(form.value), null, 2))
 const vexJson = computed(() => JSON.stringify(buildVex(form.value), null, 2))
 
@@ -138,6 +143,14 @@ const tabs = computed<OutputTab[]>(() => [
     content: sbomJson.value,
     ext: '.cdx.json',
     mime: 'application/json;charset=utf-8'
+  },
+  {
+    id: 'sbom_spdx',
+    label: 'SPDX 3.0.1 SBOM (.spdx3.json)',
+    content: spdxJson.value,
+    ext: '.spdx3.json',
+    mime: 'application/ld+json;charset=utf-8',
+    note: t.value.sbomUi.spdxTabNote
   },
   {
     id: 'vex_cdx',
@@ -373,6 +386,23 @@ const tabs = computed<OutputTab[]>(() => [
         <h4 class="cisa-group">{{ t.sbomUi.limitsTitle }}</h4>
         <ul class="notice-list">
           <li v-for="l in limits" :key="l.id">{{ l.text }}</li>
+        </ul>
+      </fieldset>
+
+      <!-- SPDX 3.0.1 output: notes, ambiguities and limits -->
+      <fieldset class="section-box cisa-box">
+        <legend>{{ t.sbomUi.spdxLegend }}</legend>
+        <p class="hint">{{ t.sbomUi.spdxIntro }}</p>
+        <ul class="notice-list">
+          <li v-for="n in spdxNotes" :key="n.id">{{ n.text }}</li>
+        </ul>
+        <h4 class="cisa-group">{{ t.sbomUi.ambiguitiesTitle }}</h4>
+        <ul class="notice-list">
+          <li v-for="a in spdxAmb" :key="a.id">{{ a.text }}</li>
+        </ul>
+        <h4 class="cisa-group">{{ t.sbomUi.limitsTitle }}</h4>
+        <ul class="notice-list">
+          <li v-for="l in spdxLim" :key="l.id">{{ l.text }}</li>
         </ul>
       </fieldset>
     </section>

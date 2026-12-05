@@ -79,7 +79,8 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
-- Outputs CycloneDX 1.6 JSON or CSAF 2.1 VEX JSON. Always validate with an official validator.
+- Outputs CycloneDX 1.6 JSON (SBOM and VEX), **SPDX 3.0.1 JSON-LD** (SBOM) or CSAF 2.1 VEX JSON. Always validate with an official validator.
+- SPDX 3.0.1 (`src/lib/spdx.ts`, based on the SPDX Specification 3.0.1) is written from the same component table. Only what you entered is written: no invented hashes, licenses or dependencies, and no relationship completeness. Not validated in the browser (no JSON schema or SHACL run); the screen lists where the specification is ambiguous (ID namespace, generation-context mapping, declared vs. concluded license, lifecycle scope) and what is out of scope (other profiles, SPDX 2.x, files and snippets, signatures).
 - SBOM and VEX are maintained as distinct documents; the CycloneDX VEX links to SBOM components via `bom-link` (`urn:cdx:<serial>/1#<ref>`).
 - PURLs are generated from the ecosystem and the name. Anything not from a package manager is `generic`; the tool never guesses the ecosystem. Enter Maven components as `groupId:artifactId`.
 - Missing values (such as a version) are never filled in; they stay empty and are flagged by the checks.
@@ -124,6 +125,8 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 calculation and metric definitions |
 | `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.1 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX types, TSV parsing, PURL generation, CycloneDX output, checks, demo |
+| `src/lib/spdx.ts` | SPDX 3.0.1 JSON-LD generation from the SBOM form, with notes on ambiguities and limits |
+| `src/lib/csaf-check.ts` | Structural self-checks for generated CSAF documents (modelled on CSAF 2.1 tests) |
 | `src/lib/vex.ts` | CSAF 2.1 VEX types, TSV parsing, JSON generation and warnings |
 | `src/lib/security-txt.ts` | security.txt (RFC 9116) generation |
 | `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
@@ -209,7 +212,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
-- 出力は CycloneDX 1.6 JSON、または CSAF 2.1 VEX JSON です。公式の検証ツールで、必ず確認してください。
+- 出力は CycloneDX 1.6 JSON（SBOM と VEX）、**SPDX 3.0.1 JSON-LD**（SBOM）、または CSAF 2.1 VEX JSON です。公式の検証ツールで、必ず確認してください。
+- SPDX 3.0.1（`src/lib/spdx.ts`、SPDX Specification 3.0.1 に基づく）は、同じ部品表から出力します。入力した内容だけを出力し、ハッシュ・ライセンス・依存関係を補うことや、関係の網羅性の主張はしません。ブラウザ内では検証していません（JSON スキーマや SHACL は実行しません）。画面には、仕様の曖昧な点（ID の名前空間、生成コンテキストの対応、宣言と結論のライセンス、ライフサイクルの範囲）と、範囲外のこと（他のプロファイル、SPDX 2.x、ファイルとスニペット、署名）を表示します。
 - SBOM と VEX は別々の文書として構成され、CycloneDX の VEX は bom-link（`urn:cdx:<SBOMシリアル番号>/1#<bom-ref>`）で部品を参照します。
 - PURL はエコシステムと名前から自動生成します。パッケージ管理以外の部品は `generic` となります。誤判定を防ぐため自動推測は行いません（Maven は `groupId:artifactId` で入力）。
 - バージョンなどの値を、補って埋めることはしません。空欄は空欄のまま出力され、チェックで知らせます。
@@ -257,6 +261,8 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 計算ロジック・メトリック定義 |
 | `src/lib/advisory.ts` | アドバイザリのデータ構造、Markdown と CSAF 2.1 の生成・警告チェック（CSAF の部分はアドバイザリモードの試験的な出力タブで使われています） |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX の型定義、TSVパース、PURL生成、CycloneDX出力、チェック、デモ |
+| `src/lib/spdx.ts` | 部品表から SPDX 3.0.1 JSON-LD を生成。曖昧な点と限界の注意書きつき |
+| `src/lib/csaf-check.ts` | 生成した CSAF の構造チェック（CSAF 2.1 のテストを参考） |
 | `src/lib/vex.ts` | CSAF 2.1 VEX 用の型定義、TSVパース、JSON生成・警告チェック |
 | `src/lib/security-txt.ts` | security.txt (RFC 9116) フォーマット生成 |
 | `src/lib/cvd-policy.ts` | CVD ポリシー Markdown フォーマット生成 |

@@ -340,3 +340,72 @@ describe('CSAF 2.1 への移行', () => {
     expect(r).toContain('6.1.27.8')
   })
 })
+
+import { buildSpdx, spdxDateTime, spdxChecks, spdxAmbiguities, spdxLimits } from '../src/lib/spdx'
+
+describe('SPDX 3.0.1 出力', () => {
+  const graphOf = (d: any) => d['@graph'] as any[]
+  it('文書の骨格：@context、CreationInfo、SpdxDocument、Sbom', () => {
+    const d: any = buildSpdx(demoSbomForm('en'))
+    expect(d['@context']).toBe('https://spdx.org/rdf/3.0.1/spdx-context.jsonld')
+    const g = graphOf(d)
+    const ci = g.find((x) => x.type === 'CreationInfo')
+    expect(ci.specVersion).toBe('3.0.1')
+    expect(ci.created).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
+    expect(ci.createdBy.length).toBeGreaterThan(0)
+    expect(g.filter((x) => x.type === 'SpdxDocument')).toHaveLength(1)
+    expect(g.filter((x) => x.type === 'software_Sbom')).toHaveLength(1)
+  })
+  it('すべての要素に spdxId と creationInfo があり、参照先がすべて存在する', () => {
+    const g = graphOf(buildSpdx(demoSbomForm('en')))
+    const ids = new Set(g.map((x) => x.spdxId ?? x['@id']))
+    g.filter((x) => x.type !== 'CreationInfo').forEach((x) => {
+      expect(x.spdxId).toBeTruthy()
+      expect(x.creationInfo).toBe('_:creationinfo')
+    })
+    g.filter((x) => x.type === 'Relationship').forEach((r) => {
+      expect(ids.has(r.from)).toBe(true)
+      expect(r.to.length).toBeGreaterThan(0)
+      r.to.forEach((t: string) => expect(ids.has(t)).toBe(true))
+    })
+    const sbom = g.find((x) => x.type === 'software_Sbom')
+    sbom.element.forEach((t: string) => expect(ids.has(t)).toBe(true))
+  })
+  it('依存は書かれた分だけ。入力に無ければ Relationship を作らない', () => {
+    const f = demoSbomForm('en')
+    f.components.forEach((c) => { c.direct = false; c.dependsOn = [] })
+    const rels = graphOf(buildSpdx(f)).filter((x) => x.type === 'Relationship' && x.relationshipType === 'dependsOn')
+    expect(rels).toHaveLength(0)
+    const demo = graphOf(buildSpdx(demoSbomForm('en'))).filter((x) => x.relationshipType === 'dependsOn')
+    expect(demo.length).toBeGreaterThan(0)
+    demo.forEach((r) => expect(r.completeness).toBeUndefined())
+  })
+  it('ハッシュとライセンスは入力どおり。未確認のライセンスは式にしない', () => {
+    const f = { ...emptySbomForm(), appName: 'P', author: 'Org' }
+    const a = { ...newComponent(), name: 'a', version: '1', license: 'MIT', hashAlg: 'SHA-256' as const, hashValue: 'AB'.repeat(32) }
+    const b = { ...newComponent(), name: 'b', version: '1', license: 'Some Custom Terms' }
+    f.components = [a, b]
+    const g = graphOf(buildSpdx(f))
+    const pa = g.find((x) => x.name === 'a')
+    expect(pa.verifiedUsing).toEqual([{ type: 'Hash', algorithm: 'sha256', hashValue: 'ab'.repeat(32) }])
+    const exprs = g.filter((x) => x.type === 'simplelicensing_LicenseExpression').map((x) => x.simplelicensing_licenseExpression)
+    expect(exprs).toEqual(['MIT'])
+    expect(g.find((x) => x.name === 'b').verifiedUsing).toBeUndefined()
+    expect(spdxChecks(f, 'en').some((c) => c.id === 'license')).toBe(true)
+  })
+  it('作成者が空なら createdBy は Secriptorium だけ（人や組織を作らない）', () => {
+    const f = { ...emptySbomForm(), appName: 'P' }
+    const g = graphOf(buildSpdx(f))
+    const ci = g.find((x) => x.type === 'CreationInfo')
+    expect(g.find((x) => x.spdxId === ci.createdBy[0]).type).toBe('SoftwareAgent')
+    expect(g.some((x) => x.type === 'Organization' || x.type === 'Person')).toBe(false)
+  })
+  it('日時の形式、決定的な出力、注意書きの両言語', () => {
+    expect(spdxDateTime('2026-01-02T03:04:05.678+09:00')).toBe('2026-01-01T18:04:05Z')
+    expect(spdxDateTime('bogus')).toBe('')
+    const f = demoSbomForm('en')
+    expect(JSON.stringify(buildSpdx(f))).toBe(JSON.stringify(buildSpdx(f)))
+    expect(spdxAmbiguities('ja').length).toBe(spdxAmbiguities('en').length)
+    expect(spdxLimits('ja').length).toBe(spdxLimits('en').length)
+  })
+})
