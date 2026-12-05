@@ -56,7 +56,8 @@ AI agents modifying this repository **MUST** follow the rules below.
 - Pasted text (TSV/CSV) is **untrusted input**: parse as plain text only, never as HTML; keep the limits in `LIMITS` (characters, rows, field length, statements).
 - No JSON import. Persistence across sessions is by TSV export/paste of the component table only.
 - Demo data is fictional and must stay marked as sample (`isDemo` adds a note property to the output). CVE details in the demo are examples; verify them against NVD before changing or relying on them.
-- Planned: licenses, hashes, dependency graph, a customer-facing explanation document. (A CSAF VEX output already exists as the separate CSAF VEX mode.)
+- **CISA 2026 minimum elements:** `sbom-elements.ts` (hash / license / CPE / generation-context helpers) and `sbom-cisa.ts` (self-check `cisaChecks()`, ambiguity and limit notices). The element list comes from secondary reports (the official PDF was not retrievable); say so wherever it is shown, never claim conformance, and compare with the official document before changing it. Be honest about browser limits: no component discovery, no signing, no hash verification, only a small built-in SPDX subset. Dependency relationships are written only when stated: never emit an empty `dependsOn` (it would claim "no dependencies"). "Unknown" / "withheld" marks go to `secriptorium:unknown` / `secriptorium:withheld` properties.
+- Planned: a customer-facing explanation document; optional local file hashing (needs the maintainer's approval because of the no-file-import rule). (A CSAF VEX output already exists as the separate CSAF VEX mode.)
 
 ## 7. Instructions for AI Code Modifications
 

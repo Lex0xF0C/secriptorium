@@ -9,6 +9,12 @@
 // - 貼り付けた内容は、プレーンテキストとして解析する。サイズに上限を設ける。
 // - 入力にない値を、勝手に補わない（バージョンが空なら空のまま。チェックで知らせる）。
 
+import pkg from '../../package.json'
+import {
+  type HashAlg, type GenerationContext, type GapField, type GapKind,
+  CDX_PHASE, GAP_FIELDS, checkHash, normalizeHashAlg, resolveLicense, isHashAlg,
+} from './sbom-elements'
+
 // ---- 型 ---------------------------------------------------------------
 
 export const LIMITS = { maxChars: 200_000, maxRows: 2000, maxField: 200, maxStatements: 500 }
@@ -29,6 +35,15 @@ export interface SbomComponent {
   supplier: string
   ecosystem: Ecosystem
   type: ComponentType
+  // Fields for the 2026 CISA minimum elements. All optional; empty stays empty.
+  license: string // SPDX id or expression, as typed
+  licenseUrl: string // fallback when no SPDX id exists
+  hashAlg: HashAlg | ''
+  hashValue: string
+  cpe: string
+  direct: boolean // a direct dependency of the product (listed under the root in the graph)
+  dependsOn: string[] // SbomComponent.id values this component depends on
+  gaps: Partial<Record<GapField, GapKind>> // explicit "unknown" / "withheld" marks for empty fields
 }
 
 // 状態の名前は、VEX で共通して使われる言葉にしておく。CycloneDX の言葉への変換は出力時に行う。
@@ -68,6 +83,10 @@ export interface SbomForm {
   vexSerial: string // VEX のシリアル番号（UUID）
   timestamp: string // 作成時刻（ISO 8601）
   isDemo: boolean
+  sbomVersion: number // revision number of this SBOM (1 for the first)
+  generationContext: GenerationContext | '' // lifecycle point at which the data was gathered
+  sourceToolName: string // tool that actually discovered the data (e.g. a scanner); empty = typed by hand
+  sourceToolVersion: string
   components: SbomComponent[]
   statements: VexStatement[]
 }
@@ -150,13 +169,21 @@ export function emptySbomForm(): SbomForm {
     vexSerial: newUuid(),
     timestamp: new Date().toISOString(),
     isDemo: false,
+    sbomVersion: 1,
+    generationContext: '',
+    sourceToolName: '',
+    sourceToolVersion: '',
     components: [],
     statements: [],
   }
 }
 
 export function newComponent(p: Partial<SbomComponent> = {}): SbomComponent {
-  return { id: newId(), name: '', version: '', supplier: '', ecosystem: 'generic', type: 'library', ...p }
+  return {
+    id: newId(), name: '', version: '', supplier: '', ecosystem: 'generic', type: 'library',
+    license: '', licenseUrl: '', hashAlg: '', hashValue: '', cpe: '', direct: false, dependsOn: [], gaps: {},
+    ...p,
+  }
 }
 
 export function newStatement(p: Partial<VexStatement> = {}): VexStatement {
@@ -189,15 +216,20 @@ function parseDelimited(text: string, delim: string): string[][] {
   return rows
 }
 
-type Field = 'name' | 'version' | 'supplier' | 'ecosystem' | 'type'
+type Field = 'name' | 'version' | 'supplier' | 'ecosystem' | 'type' | 'license' | 'hashAlg' | 'hash' | 'cpe' | 'direct'
 const HEADERS: Record<Field, string[]> = {
   name: ['name', 'component', 'component name', 'コンポーネント', 'コンポーネント名', '部品', '部品名', '名称', '名前', 'ライブラリ'],
   version: ['version', 'ver', 'バージョン'],
   supplier: ['supplier', 'vendor', 'サプライヤー', 'サプライヤ', '供給元', 'ベンダー', 'ベンダ', '提供元'],
   ecosystem: ['ecosystem', 'purl type', 'エコシステム', 'パッケージ種別'],
   type: ['type', 'component type', '種別', 'コンポーネント種別'],
+  license: ['license', 'licence', 'licenses', 'spdx', 'ライセンス'],
+  hashAlg: ['hash algorithm', 'hash alg', 'hash algo', 'ハッシュアルゴリズム', 'ハッシュ方式'],
+  hash: ['hash', 'hash value', 'checksum', 'ハッシュ', 'ハッシュ値'],
+  cpe: ['cpe'],
+  direct: ['direct', 'direct dependency', '直接依存', '直接'],
 }
-const DEFAULT_ORDER: Field[] = ['name', 'version', 'supplier', 'ecosystem', 'type']
+const DEFAULT_ORDER: Field[] = ['name', 'version', 'supplier', 'ecosystem', 'type', 'license', 'hashAlg', 'hash', 'cpe', 'direct']
 
 function detectHeader(cells: string[]): Field[] | null {
   const map: Field[] = []
@@ -219,6 +251,7 @@ const PARSE_TEXT = {
     tooMany: (n: number) => `行数が多いため、先頭の ${n} 行だけを読み取りました。`,
     noName: (n: number) => `名前が空の行を ${n} 行、読み飛ばしました。`,
     dup: (n: number) => `名前とバージョンが同じ行を ${n} 行、読み飛ばしました。`,
+    badHashAlg: (n: number) => `ハッシュのアルゴリズムとして読み取れない値が ${n} 行あり、ハッシュを空にしました。`,
     badEco: (n: number) => `エコシステムとして読み取れない値が ${n} 行あり、generic にしました。`,
     badType: (n: number) => `種別として読み取れない値が ${n} 行あり、library にしました。`,
     noCve: (n: number) => `CVE 番号が空の行を ${n} 行、読み飛ばしました。`,
@@ -233,6 +266,7 @@ const PARSE_TEXT = {
     tooMany: (n: number) => `Too many rows; only the first ${n} rows were read.`,
     noName: (n: number) => `Skipped ${n} row(s) with an empty name.`,
     dup: (n: number) => `Skipped ${n} row(s) with the same name and version.`,
+    badHashAlg: (n: number) => `${n} row(s) had a hash algorithm that could not be read; the hash was left empty.`,
     badEco: (n: number) => `${n} row(s) had an ecosystem that could not be read; set to generic.`,
     badType: (n: number) => `${n} row(s) had a type that could not be read; set to library.`,
     noCve: (n: number) => `Skipped ${n} row(s) with an empty CVE ID.`,
@@ -279,7 +313,7 @@ export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
 
   const components: SbomComponent[] = []
   const seen = new Set<string>()
-  let badEco = 0, badType = 0, dup = 0, noName = 0
+  let badEco = 0, badType = 0, dup = 0, noName = 0, badHashAlg = 0
   for (const r of rows) {
     if (components.length >= LIMITS.maxRows) {
       warnings.push(X.tooMany(LIMITS.maxRows))
@@ -297,10 +331,21 @@ export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
     const type = (COMPONENT_TYPES as readonly string[]).includes(typ) ? (typ as ComponentType) : 'library'
     if (eco && ecosystem === 'generic' && eco !== 'generic') badEco++
     if (typ && type === 'library' && typ !== 'library') badType++
-    components.push(newComponent({ name, version, supplier: col(r, 'supplier'), ecosystem, type }))
+    const rawAlg = col(r, 'hashAlg')
+    let hashAlg = normalizeHashAlg(rawAlg)
+    let hashValue = norm(col(r, 'hash')).replace(/\s+/g, '')
+    if (hashValue && !hashAlg && rawAlg) { badHashAlg++; hashValue = '' }
+    // A bare hash column with no algorithm is kept as typed; the checks report the missing algorithm.
+    const directRaw = norm(col(r, 'direct')).toLowerCase()
+    const direct = ['yes', 'y', 'true', '1', 'はい', '○', 'direct', '直接'].includes(directRaw)
+    components.push(newComponent({
+      name, version, supplier: col(r, 'supplier'), ecosystem, type,
+      license: norm(col(r, 'license')), hashAlg, hashValue, cpe: norm(col(r, 'cpe')), direct,
+    }))
   }
   if (noName) warnings.push(X.noName(noName))
   if (dup) warnings.push(X.dup(dup))
+  if (badHashAlg) warnings.push(X.badHashAlg(badHashAlg))
   if (badEco) warnings.push(X.badEco(badEco))
   if (badType) warnings.push(X.badType(badType))
   return { components, warnings }
@@ -315,9 +360,59 @@ function tsvCell(s: string): string {
  * 次回、そのまま貼り戻せる。JSON の読み込みを設けない代わりの、保存の手段。
  */
 export function toTsv(components: SbomComponent[], lang: Lang = 'ja'): string {
-  const head = lang === 'en' ? ['Name', 'Version', 'Supplier', 'Ecosystem', 'Type'] : ['名前', 'バージョン', 'サプライヤー', 'エコシステム', '種別']
-  const rows = components.map((c) => [c.name, c.version, c.supplier, c.ecosystem, c.type])
+  const head = lang === 'en'
+    ? ['Name', 'Version', 'Supplier', 'Ecosystem', 'Type', 'License', 'Hash Algorithm', 'Hash Value', 'CPE', 'Direct']
+    : ['名前', 'バージョン', 'サプライヤー', 'エコシステム', '種別', 'ライセンス', 'ハッシュアルゴリズム', 'ハッシュ値', 'CPE', '直接依存']
+  const rows = components.map((c) => [c.name, c.version, c.supplier, c.ecosystem, c.type, c.license, c.hashAlg, c.hashValue, c.cpe, c.direct ? 'yes' : ''])
   return [head, ...rows].map((r) => r.map(tsvCell).join('\t')).join('\n') + '\n'
+}
+
+// ---- Dependency relationships pasted from a table ---------------------------
+
+export interface DependencyParseResult {
+  applied: number
+  warnings: string[]
+}
+
+const DEP_TEXT = {
+  ja: {
+    noComp: (n: number) => `一覧に見つからない部品を含む行を ${n} 行、読み飛ばしました。`,
+    self: (n: number) => `自分自身への依存の行を ${n} 行、読み飛ばしました。`,
+  },
+  en: {
+    noComp: (n: number) => `Skipped ${n} row(s) that refer to a component not in the list.`,
+    self: (n: number) => `Skipped ${n} row(s) where a component depends on itself.`,
+  },
+} as const
+
+/**
+ * Parent / child pairs from a spreadsheet: columns Component, Version, DependsOn, DependsOnVersion.
+ * Matches by name and version (case-insensitive). Mutates `dependsOn` on the given components.
+ * Only relationships that are written down are recorded; nothing is inferred.
+ */
+export function applyDependencies(raw: string, components: SbomComponent[], lang: Lang = 'ja'): DependencyParseResult {
+  const X = DEP_TEXT[lang]
+  const text = raw.slice(0, LIMITS.maxChars)
+  const delim = text.includes('\t') ? '\t' : ','
+  const rows = parseDelimited(text, delim).map((r) => r.map(clean)).filter((r) => r.some((c) => c !== '') && !r[0].startsWith('#'))
+  const find = (name: string, version: string) => {
+    const n = name.normalize('NFKC').toLowerCase(); const v = norm(version).toLowerCase()
+    const cands = components.filter((c) => c.name.normalize('NFKC').toLowerCase() === n)
+    return cands.find((c) => c.version.normalize('NFKC').toLowerCase() === v) ?? (!v && cands.length === 1 ? cands[0] : undefined)
+  }
+  let applied = 0, noComp = 0, self = 0
+  rows.slice(0, LIMITS.maxRows).forEach((r, i) => {
+    if (i === 0 && /^(component|name|parent|部品|名前|名称)/i.test(r[0] ?? '') && /^(version|ver|バージョン)/i.test(r[1] ?? '')) return
+    const parent = find(r[0] ?? '', r[1] ?? '')
+    const child = find(r[2] ?? '', r[3] ?? '')
+    if (!parent || !child) { noComp++; return }
+    if (parent.id === child.id) { self++; return }
+    if (!parent.dependsOn.includes(child.id)) { parent.dependsOn.push(child.id); applied++ }
+  })
+  const warnings: string[] = []
+  if (noComp) warnings.push(X.noComp(noComp))
+  if (self) warnings.push(X.self(self))
+  return { applied, warnings }
 }
 
 // ---- PURL（Package URL） -----------------------------------------------
@@ -385,9 +480,16 @@ function bomRefs(form: SbomForm): Map<string, string> {
 
 function metadata(form: SbomForm) {
   const supplier = form.appSupplier.trim()
+  const tools: Array<{ type: string; name: string; version?: string }> = [
+    { type: 'application', name: 'Secriptorium', version: pkg.version || undefined },
+  ]
+  if (form.sourceToolName.trim()) {
+    tools.push({ type: 'application', name: form.sourceToolName.trim(), version: form.sourceToolVersion.trim() || undefined })
+  }
   return {
     timestamp: form.timestamp,
-    tools: { components: [{ type: 'application', name: 'Secriptorium' }] },
+    lifecycles: form.generationContext ? [{ phase: CDX_PHASE[form.generationContext] }] : undefined,
+    tools: { components: tools },
     authors: form.author.trim() ? [{ name: form.author.trim() }] : undefined,
     component: {
       'bom-ref': 'root',
@@ -400,25 +502,68 @@ function metadata(form: SbomForm) {
   }
 }
 
+/** Which fields of a component are empty (so a gap mark may apply). */
+export function emptyFields(c: SbomComponent): GapField[] {
+  const out: GapField[] = []
+  if (!c.version.trim()) out.push('version')
+  if (!c.supplier.trim()) out.push('producer')
+  if (!c.cpe.trim() && buildPurl(c) === null) out.push('identifier')
+  if (!(c.hashAlg && c.hashValue.trim())) out.push('hash')
+  if (!c.license.trim() && !c.licenseUrl.trim()) out.push('license')
+  return out
+}
+
+function licenseEntries(c: SbomComponent) {
+  const r = resolveLicense(c.license)
+  const url = c.licenseUrl.trim() || undefined
+  if (r.kind === 'id') return [{ license: { id: r.value, url } }]
+  if (r.kind === 'expression') return [{ expression: r.value }]
+  if (r.kind === 'unverified') return [{ license: { name: r.value, url } }]
+  if (url) return [{ license: { name: url, url } }]
+  return undefined
+}
+
+function gapProperties(c: SbomComponent) {
+  const empty = new Set(emptyFields(c))
+  const props: Array<{ name: string; value: string }> = []
+  for (const kind of ['unknown', 'withheld'] as GapKind[]) {
+    const fields = GAP_FIELDS.filter((f) => c.gaps[f] === kind && empty.has(f))
+    if (fields.length) props.push({ name: `secriptorium:${kind}`, value: fields.join(',') })
+  }
+  return props.length ? props : undefined
+}
+
 /** CycloneDX の SBOM（部品表）を作る。JSON.stringify で、undefined の項目は省かれる。 */
 export function buildSbom(form: SbomForm) {
   const refs = bomRefs(form)
   const comps = form.components.filter((c) => c.name.trim())
+  const ref = (id: string) => refs.get(id)
+  const direct = comps.filter((c) => c.direct).map((c) => ref(c.id))
+  const deps = comps
+    .map((c) => ({ ref: ref(c.id), dependsOn: c.dependsOn.filter((id) => refs.has(id)).map((id) => ref(id)) }))
+    .filter((d) => d.dependsOn.length > 0)
+  // A component without an entry means "relationships not stated". The tool never writes an empty
+  // dependsOn list, because that would claim "has no dependencies".
+  const dependencies = [...(direct.length ? [{ ref: 'root', dependsOn: direct }] : []), ...deps]
   return {
     bomFormat: 'CycloneDX',
     specVersion: CDX_SPEC_VERSION,
     serialNumber: `urn:uuid:${form.serial}`,
-    version: 1,
+    version: Math.max(1, Math.floor(form.sbomVersion) || 1),
     metadata: metadata(form),
     components: comps.map((c) => ({
-      'bom-ref': refs.get(c.id),
+      'bom-ref': ref(c.id),
       type: c.type,
       name: c.name.trim(),
       version: c.version.trim() || undefined,
       supplier: c.supplier.trim() ? { name: c.supplier.trim() } : undefined,
       purl: buildPurl(c) ?? undefined,
+      cpe: c.cpe.trim() || undefined,
+      hashes: c.hashAlg && c.hashValue.trim() ? [{ alg: c.hashAlg, content: c.hashValue.trim().toLowerCase() }] : undefined,
+      licenses: licenseEntries(c),
+      properties: gapProperties(c),
     })),
-    dependencies: [{ ref: 'root', dependsOn: comps.map((c) => refs.get(c.id)) }],
+    dependencies: dependencies.length ? dependencies : undefined,
   }
 }
 
@@ -527,36 +672,40 @@ export function sbomChecks(form: SbomForm, lang: 'ja' | 'en' = 'ja'): Check[] {
  * 1クリックのデモ用データ。架空のIoT機器の例。
  * 注意：CVE 番号と影響の記述は例示用。実在の脆弱性の内容は、NVD などで確認してから使うこと。
  */
-export function demoSbomForm(): SbomForm {
+export function demoSbomForm(lang: Lang = 'ja'): SbomForm {
   const f = emptySbomForm()
-  const comp = (name: string, version: string, supplier: string, type: ComponentType = 'library') =>
-    newComponent({ name, version, supplier, type, ecosystem: 'generic' })
-  const kernel = comp('linux-kernel', '5.10.100', 'kernel.org', 'operating-system')
-  const busybox = comp('busybox', '1.35.0', 'busybox.net')
-  const zlib = comp('zlib', '1.2.11', 'zlib.net')
-  const openssl = comp('openssl', '1.1.1n', 'OpenSSL Project')
-  const curl = comp('curl', '7.79.1', 'curl project')
+  const en = lang === 'en'
+  // The demo marks every hash as "withheld" instead of inventing values.
+  const comp = (name: string, version: string, supplier: string, license: string, type: ComponentType = 'library') =>
+    newComponent({ name, version, supplier, type, ecosystem: 'generic', license, direct: true, gaps: { hash: 'withheld' } })
+  const kernel = comp('linux-kernel', '5.10.100', 'kernel.org', 'GPL-2.0-only', 'operating-system')
+  const busybox = comp('busybox', '1.35.0', 'busybox.net', 'GPL-2.0-only')
+  const zlib = comp('zlib', '1.2.11', 'zlib.net', 'Zlib')
+  const openssl = comp('openssl', '1.1.1n', 'OpenSSL Project', 'OpenSSL')
+  const curl = comp('curl', '7.79.1', 'curl project', 'curl')
+  curl.dependsOn = [openssl.id, zlib.id]
   return {
     ...f,
     appName: 'SAMPLE-IoT-Gateway',
     appVersion: '2.4.1',
     appType: 'firmware',
-    appSupplier: 'Example Devices Inc.（架空）',
-    author: 'Example Devices Inc. PSIRT（架空）',
+    appSupplier: en ? 'Example Devices Inc. (fictional)' : 'Example Devices Inc.（架空）',
+    author: en ? 'Example Devices Inc. PSIRT (fictional)' : 'Example Devices Inc. PSIRT（架空）',
     isDemo: true,
+    generationContext: 'after_build',
     components: [kernel, busybox, zlib, openssl, curl],
     statements: [
       newStatement({
         cve: 'CVE-2018-25032', componentId: zlib.id, state: 'not_affected', justification: 'code_not_reachable',
-        detail: '本製品は zlib の展開（inflate）のみを使用しており、圧縮（deflate）の機能は呼び出していません。',
+        detail: en ? 'This product only uses zlib decompression (inflate) and never calls the compression (deflate) functions.' : '本製品は zlib の展開（inflate）のみを使用しており、圧縮（deflate）の機能は呼び出していません。',
       }),
       newStatement({
         cve: 'CVE-2022-2068', componentId: openssl.id, state: 'not_affected', justification: 'code_not_present',
-        detail: '問題のあるスクリプト（c_rehash）を、製品のファームウェアに含めていません。',
+        detail: en ? 'The affected script (c_rehash) is not included in the product firmware.' : '問題のあるスクリプト（c_rehash）を、製品のファームウェアに含めていません。',
       }),
       newStatement({
         cve: 'CVE-2023-38545', componentId: curl.id, state: 'affected', justification: '',
-        detail: '該当します。修正版（8.4.0 以降）を含むファームウェアを、次回のアップデートで提供する予定です。',
+        detail: en ? 'Affected. Firmware with the fixed version (8.4.0 or later) is planned for the next update.' : '該当します。修正版（8.4.0 以降）を含むファームウェアを、次回のアップデートで提供する予定です。',
       }),
     ],
   }
@@ -565,7 +714,7 @@ export function demoSbomForm(): SbomForm {
 // ---- エイリアス（後方互換性および画面連携用） ---------------------------
 
 export const defaultForm = emptySbomForm
-export const loadDemoForm = demoSbomForm
+export const loadDemoForm = (lang: Lang = 'ja') => demoSbomForm(lang)
 
 export function parseTsvComponents(raw: string, lang: Lang = 'ja'): SbomComponent[] {
   return parseComponents(raw, lang).components
@@ -668,6 +817,11 @@ export function componentsTemplateTsv(lang: Lang = 'ja'): string {
     [newComponent({ name: 'openssl', version: '3.0.13', supplier: 'OpenSSL Project', ecosystem: 'generic', type: 'library' }), newComponent({ name: 'express', version: '4.18.2', supplier: 'OpenJS Foundation', ecosystem: 'npm', type: 'framework' })],
     lang,
   )
+}
+
+export function dependenciesTemplateTsv(lang: Lang = 'ja'): string {
+  const head = lang === 'en' ? ['Component', 'Version', 'Depends On', 'Depends On Version'] : ['部品名', 'バージョン', '依存先の部品名', '依存先のバージョン']
+  return [head, ['express', '4.18.2', 'openssl', '3.0.13']].map((r) => r.join('\t')).join('\n') + '\n'
 }
 
 export function statementsTemplateTsv(lang: Lang = 'ja'): string {

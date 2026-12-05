@@ -25,8 +25,13 @@ import {
   newStatement,
   buildSbom,
   buildVex,
-  sbomChecks
+  sbomChecks,
+  applyDependencies,
+  dependenciesTemplateTsv,
+  emptyFields
 } from '../lib/sbom'
+import { cisaChecks, cisaAmbiguities, cisaLimits } from '../lib/sbom-cisa'
+import { HASH_ALGS, GENERATION_CONTEXTS, GAP_FIELDS } from '../lib/sbom-elements'
 import OutputPanel from '../components/OutputPanel.vue'
 import type { OutputTab } from '../lib/output'
 
@@ -44,7 +49,7 @@ const showToast = (msg: string) => {
 }
 
 const loadDemo = () => {
-  form.value = loadDemoForm()
+  form.value = loadDemoForm(lang.value)
   showToast(t.value.sbomUi.loadedDemo)
 }
 
@@ -103,7 +108,26 @@ const copyText = async (text: string) => {
   }
 }
 
+const depPasteText = ref('')
+const importDeps = () => {
+  if (!depPasteText.value.trim()) return
+  const { applied, warnings } = applyDependencies(depPasteText.value, form.value.components, lang.value)
+  importWarnings.value = warnings
+  if (applied === 0) return
+  depPasteText.value = ''
+  showToast(t.value.sbomUi.importedDeps.replace('{n}', String(applied)))
+}
+
+const ctxLabel = (c: string) => ({ before_build: t.value.sbomUi.ctxBeforeBuild, build: t.value.sbomUi.ctxBuild, after_build: t.value.sbomUi.ctxAfterBuild } as Record<string, string>)[c]
+const gapName = (f: string) => (t.value.sbomUi as Record<string, string>)['gap' + f.charAt(0).toUpperCase() + f.slice(1)]
+const statusLabel = (s: string) => (t.value.sbomUi as Record<string, string>)['status' + s.charAt(0).toUpperCase() + s.slice(1)]
+const groupLabel = (g: string) => (t.value.sbomUi as Record<string, string>)['group' + g.charAt(0).toUpperCase() + g.slice(1)]
+const others = (id: string) => form.value.components.filter((c) => c.id !== id && c.name.trim())
+
 const checks = computed(() => sbomChecks(form.value, lang.value))
+const cisa = computed(() => cisaChecks(form.value, lang.value))
+const ambiguities = computed(() => cisaAmbiguities(lang.value))
+const limits = computed(() => cisaLimits(lang.value))
 const sbomJson = computed(() => JSON.stringify(buildSbom(form.value), null, 2))
 const vexJson = computed(() => JSON.stringify(buildVex(form.value), null, 2))
 
@@ -162,6 +186,27 @@ const tabs = computed<OutputTab[]>(() => [
         </div>
       </fieldset>
 
+      <!-- SBOM document information (CISA 2026 elements) -->
+      <fieldset class="section-box">
+        <legend>{{ t.sbomUi.docInfoLegend }}</legend>
+        <div class="row">
+          <label>{{ t.sbomUi.sbomVersionLabel }}
+            <input type="number" min="1" step="1" v-model.number="form.sbomVersion" />
+          </label>
+          <label>{{ t.sbomUi.contextLabel }}
+            <select v-model="form.generationContext">
+              <option value="">{{ t.sbomUi.ctxNone }}</option>
+              <option v-for="g in GENERATION_CONTEXTS" :key="g" :value="g">{{ ctxLabel(g) }}</option>
+            </select>
+          </label>
+        </div>
+        <label>{{ t.sbomUi.sourceToolLabel }}</label>
+        <div class="row">
+          <input type="text" v-model="form.sourceToolName" :placeholder="t.sbomUi.sourceToolPh" />
+          <input type="text" v-model="form.sourceToolVersion" :placeholder="t.sbomUi.sourceToolVersionPh" />
+        </div>
+      </fieldset>
+
       <!-- 部品表 (SBOM Components) -->
       <fieldset class="section-box">
         <legend>{{ t.sbomUi.componentsLegend }}</legend>
@@ -170,7 +215,7 @@ const tabs = computed<OutputTab[]>(() => [
           <div class="r1">
             <input type="text" v-model="c.name" :placeholder="t.sbomUi.componentNamePh" />
             <input type="text" v-model="c.version" :placeholder="t.sbomUi.componentVersionPh" />
-            <button type="button" @click="removeComp(idx)">{{ t.vex?.btnDelProd || '削除' }}</button>
+            <button type="button" @click="removeComp(idx)">{{ t.sbomUi.deleteRow }}</button>
           </div>
           <div class="r2">
             <input type="text" v-model="c.supplier" :placeholder="t.sbomUi.supplierPh" />
@@ -181,6 +226,39 @@ const tabs = computed<OutputTab[]>(() => [
               <option v-for="ct in COMPONENT_TYPES" :key="ct" :value="ct">{{ ct }}</option>
             </select>
           </div>
+          <details class="comp-more">
+            <summary>{{ t.sbomUi.moreFields }}</summary>
+            <div class="r2">
+              <input type="text" v-model="c.license" :placeholder="t.sbomUi.licensePh" :aria-label="t.sbomUi.licenseLabel" />
+              <input type="text" v-model="c.licenseUrl" :placeholder="t.sbomUi.licenseUrlPh" />
+              <input type="text" v-model="c.cpe" :placeholder="t.sbomUi.cpePh" />
+            </div>
+            <div class="r4">
+              <select v-model="c.hashAlg" :aria-label="t.sbomUi.hashAlgLabel">
+                <option value="">{{ t.sbomUi.hashAlgLabel }}</option>
+                <option v-for="(len, alg) in HASH_ALGS" :key="alg" :value="alg">{{ alg }}</option>
+              </select>
+              <input type="text" v-model="c.hashValue" :placeholder="t.sbomUi.hashPh" />
+            </div>
+            <label class="inline-check">
+              <input type="checkbox" v-model="c.direct" /> {{ t.sbomUi.directLabel }}
+            </label>
+            <label>{{ t.sbomUi.dependsOnLabel }}
+              <select multiple v-model="c.dependsOn" class="deps-select">
+                <option v-for="o in others(c.id)" :key="o.id" :value="o.id">{{ o.name }} {{ o.version }}</option>
+              </select>
+            </label>
+            <p class="hint">{{ t.sbomUi.gapLabel }}</p>
+            <div class="gap-grid">
+              <label v-for="f in GAP_FIELDS" :key="f" v-show="emptyFields(c).includes(f)">{{ gapName(f) }}
+                <select v-model="c.gaps[f]">
+                  <option :value="undefined">{{ t.sbomUi.gapNone }}</option>
+                  <option value="unknown">{{ t.sbomUi.gapUnknown }}</option>
+                  <option value="withheld">{{ t.sbomUi.gapWithheld }}</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
 
         <button type="button" class="primary" @click="addComp">{{ t.sbomUi.addComponent }}</button>
@@ -197,6 +275,16 @@ const tabs = computed<OutputTab[]>(() => [
             <button type="button" class="tsv-btn" :disabled="form.components.length === 0" @click="copyText(toTsv(form.components, lang))">{{ t.sbomUi.copyTable }}</button>
           </div>
         </details>
+
+        <details class="tsv-details">
+          <summary>{{ t.sbomUi.depImportSummary }}</summary>
+          <p class="hint">{{ t.sbomUi.depPasteGuide }}</p>
+          <textarea v-model="depPasteText" rows="3" :placeholder="t.sbomUi.depPastePh"></textarea>
+          <div class="tsv-actions">
+            <button type="button" class="tsv-btn" @click="importDeps">{{ t.vex?.btnImportAppend }}</button>
+            <button type="button" class="tsv-btn" @click="copyText(dependenciesTemplateTsv(lang))">{{ t.sbomUi.copyTemplate }}</button>
+          </div>
+        </details>
       </fieldset>
 
       <!-- VEX 判定 (Vulnerability Statements) -->
@@ -211,7 +299,7 @@ const tabs = computed<OutputTab[]>(() => [
                 {{ c.name || '(Unnamed)' }} ({{ c.version || '?' }})
               </option>
             </select>
-            <button type="button" @click="removeStmt(idx)">{{ t.vex?.btnDelProd || '削除' }}</button>
+            <button type="button" @click="removeStmt(idx)">{{ t.sbomUi.deleteRow }}</button>
           </div>
           <div class="r2">
             <select v-model="s.state">
@@ -254,8 +342,37 @@ const tabs = computed<OutputTab[]>(() => [
         <legend>{{ t.sbomUi.qualityChecklist }}</legend>
         <ul class="check-list">
           <li v-for="(chk, idx) in checks" :key="idx" :class="{ ng: !chk.ok }">
-            {{ chk.ok ? '' : '' }} [{{ chk.scope.toUpperCase() }}] {{ chk.label }}
+            [{{ chk.ok ? t.sbomUi.okMark : t.sbomUi.ngMark }}] [{{ chk.scope.toUpperCase() }}] {{ chk.label }}
           </li>
+        </ul>
+      </fieldset>
+
+      <!-- CISA 2026 minimum elements: self-check, ambiguities and limits -->
+      <fieldset class="section-box cisa-box">
+        <legend>{{ t.sbomUi.cisaLegend }}</legend>
+        <p class="hint">{{ t.sbomUi.cisaIntro }}</p>
+        <template v-for="g in ['sbom', 'component', 'practice']" :key="g">
+          <h4 class="cisa-group">{{ groupLabel(g) }}</h4>
+          <table class="cisa-table">
+            <tbody>
+              <tr v-for="e in cisa.filter((x) => x.group === g)" :key="e.id" :class="'st-' + e.status">
+                <td class="st">{{ statusLabel(e.status) }}</td>
+                <td>
+                  <div class="el">{{ e.label }}</div>
+                  <div v-if="e.note" class="note">{{ e.note }}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </template>
+
+        <h4 class="cisa-group">{{ t.sbomUi.ambiguitiesTitle }}</h4>
+        <ul class="notice-list">
+          <li v-for="a in ambiguities" :key="a.id">{{ a.text }}</li>
+        </ul>
+        <h4 class="cisa-group">{{ t.sbomUi.limitsTitle }}</h4>
+        <ul class="notice-list">
+          <li v-for="l in limits" :key="l.id">{{ l.text }}</li>
         </ul>
       </fieldset>
     </section>
@@ -275,6 +392,22 @@ const tabs = computed<OutputTab[]>(() => [
 .stmt .r1 { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-bottom: 6px; }
 .stmt .r2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 6px; }
 .stmt .r3 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.comp-more { margin-top: 6px; }
+.comp-more .r2 { margin-top: 6px; }
+.comp-more .r4 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 6px; }
+.inline-check { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.inline-check input { width: auto; }
+.deps-select { min-height: 5.5em; }
+.gap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cisa-group { margin: 12px 0 4px; font-size: 0.9rem; }
+.cisa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.cisa-table td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+.cisa-table td.st { width: 9em; font-weight: 600; white-space: nowrap; }
+.cisa-table .note { color: var(--sub); }
+.cisa-table .st-missing td.st, .cisa-table .st-partial td.st { color: var(--warn); }
+.cisa-table .st-unsupported td.st { color: var(--sub); }
+.notice-list { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.86rem; }
+.notice-list li { margin-bottom: 4px; }
 .tsv-details { margin-top: 10px; }
 .tsv-btn { margin-top: 4px; }
 .tsv-actions { display: flex; flex-wrap: wrap; gap: 6px; }

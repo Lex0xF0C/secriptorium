@@ -166,3 +166,57 @@ describe('CSAF VEX の貼り付け（推測しない）', () => {
     expect(vexWarnings(f, 'en').some(w => w.includes('without a justification'))).toBe(true)
   })
 })
+
+import { cisaChecks } from '../src/lib/sbom-cisa'
+import { buildSbom, newComponent, demoSbomForm, applyDependencies } from '../src/lib/sbom'
+import { checkHash, resolveLicense, isCpe, isRfc3339, normalizeHashAlg } from '../src/lib/sbom-elements'
+
+describe('SBOM 最小要素（CISA 2026）', () => {
+  it('ハッシュの形式・桁数・弱いアルゴリズム', () => {
+    expect(checkHash('SHA-256', 'a'.repeat(64))).toBe('none')
+    expect(checkHash('SHA-256', 'a'.repeat(63))).toBe('bad-length')
+    expect(checkHash('SHA-256', 'z'.repeat(64))).toBe('bad-hex')
+    expect(checkHash('MD5', 'a'.repeat(32))).toBe('weak')
+    expect(normalizeHashAlg('sha256')).toBe('SHA-256')
+  })
+  it('ライセンス: 既知の ID・式・未確認を区別し、空は補わない', () => {
+    expect(resolveLicense('mit')).toEqual({ kind: 'id', value: 'MIT' })
+    expect(resolveLicense('MIT or Apache-2.0').kind).toBe('expression')
+    expect(resolveLicense('Some-Custom-1.0').kind).toBe('unverified')
+    expect(resolveLicense('  ').kind).toBe('none')
+  })
+  it('CPE とタイムスタンプの形式', () => {
+    expect(isCpe('cpe:2.3:a:vendor:product:1.0:*:*:*:*:*:*:*')).toBe(true)
+    expect(isCpe('vendor product')).toBe(false)
+    expect(isRfc3339('2026-12-05T15:00:00Z')).toBe(true)
+    expect(isRfc3339('2026-12-05')).toBe(false)
+  })
+  it('出力: ハッシュ・ライセンス・ライフサイクル・依存関係。空の dependsOn は書かない', () => {
+    const f = demoSbomForm('en')
+    f.components[0].hashAlg = 'SHA-256'; f.components[0].hashValue = 'A'.repeat(64)
+    const j = buildSbom(f) as any
+    expect(j.metadata.lifecycles[0].phase).toBe('post-build')
+    expect(j.components[0].hashes[0]).toEqual({ alg: 'SHA-256', content: 'a'.repeat(64) })
+    expect(j.components[0].licenses[0].license.id).toBe('GPL-2.0-only')
+    expect(j.dependencies.every((d: any) => d.dependsOn.length > 0)).toBe(true)
+    expect(JSON.stringify(j.components[1].properties)).toContain('secriptorium:withheld')
+  })
+  it('依存関係が無ければ dependencies を出力しない（「依存なし」と主張しない）', () => {
+    const f = demoSbomForm('en')
+    f.components.forEach(c => { c.direct = false; c.dependsOn = [] })
+    expect((buildSbom(f) as any).dependencies).toBeUndefined()
+  })
+  it('依存関係の貼り付け: 書かれた関係だけを記録する', () => {
+    const a = newComponent({ name: 'a', version: '1' }), b = newComponent({ name: 'b', version: '2' })
+    const r = applyDependencies('Component\tVersion\tDepends On\tDepends On Version\na\t1\tb\t2\na\t1\tzzz\t9', [a, b], 'en')
+    expect(r.applied).toBe(1); expect(a.dependsOn).toEqual([b.id]); expect(r.warnings.length).toBe(1)
+  })
+  it('自己点検: 署名は常に「ここでは不可」、空の新規フォームは不足', () => {
+    const f = demoSbomForm('en')
+    const c = cisaChecks(f, 'en')
+    expect(c.find(x => x.id === 'signature')?.status).toBe('unsupported')
+    expect(c.find(x => x.id === 'license')?.status).toBe('met')
+    expect(c.find(x => x.id === 'hash')?.status).toBe('caution') // 全件「非公開」と明示
+    expect(c.find(x => x.id === 'coverage')?.status).toBe('caution')
+  })
+})

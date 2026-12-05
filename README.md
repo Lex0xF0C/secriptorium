@@ -37,6 +37,7 @@ Everything you enter is processed locally in your browser and is never transmitt
   - Bulk copy-paste import for Excel and TSV data (components **and** VEX statements, header row detected in English or Japanese), append or replace, an Excel template to copy, and copy-back of the table as TSV
   - VEX statements pasted from a spreadsheet (CVE, component, version, status, justification, detail) are matched to components by name and version; unreadable values are never guessed and are reported as warnings
   - Automatic PURL generation
+  - Fields for the CISA 2026 SBOM minimum elements: SBOM version, generation context, license, hash (value and algorithm), CPE, direct dependency and dependency relationships, plus explicit "unknown" / "withheld" marks. A self-check panel lists what is met, missing or not possible here, and shows where the specification is ambiguous and what a browser-only tool cannot do (discover components, sign, verify hashes). It is a self-check aid, not a conformance test; the element list is based on secondary reports because the official PDF could not be read when it was written.
   - **CycloneDX 1.6 JSON** output with SBOM and VEX as separate documents
   - Input checks and 1-click sample demo loading
 - **CSAF 2.0 VEX Authoring**
@@ -165,6 +166,7 @@ Please report any bugs or vulnerability issues via GitHub Issues.
   - Excel/TSV からのコピー＆ペースト一括読み込み（部品と VEX 判定の両方。見出し行は日英どちらでも自動判別）、追加／上書き、Excel 用ひな形のコピー、表の TSV コピー
   - 脆弱性管理表（CVE・部品名・バージョン・状態・理由・詳細）の貼り付けで、部品と名前・バージョンで照合して VEX 判定にします。読み取れない値は推測せず、警告で知らせます
   - PURL の自動生成
+  - CISA 2026 SBOM 最小要素に対応する項目（SBOM バージョン、生成コンテキスト、ライセンス、ハッシュ、CPE、直接依存・依存関係、「不明」「非公開」の明示）。自己点検の一覧で、充足・不足・「ここでは不可」を示し、仕様のあいまいな点と、ブラウザ完結型の限界（部品の自動検出、署名、ハッシュの照合ができないこと）を表示します。自己点検の補助であり、適合試験ではありません。要素の一覧は、公式 PDF を読めなかったため二次的な報告に基づいています。
   - **CycloneDX 1.6 JSON** の SBOM と VEX を、別々の文書で出力
   - 入力チェック、1クリックのデモデータ読み込み
 - **CSAF 2.0 VEX 作成**
