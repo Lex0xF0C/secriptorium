@@ -46,7 +46,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <!-- 左側：入力パネル -->
     <div class="panel">
       <h2>{{ t.ui.securityTxtTitle }}</h2>
@@ -74,5 +74,5 @@ const tabs = computed<OutputTab[]>(() => [
 
     <!-- 右側：プレビュー・出力パネル -->
     <OutputPanel class="out" :tabs="tabs" base-name="security" />
-  </main>
+  </div>
 </template>

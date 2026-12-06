@@ -8,6 +8,18 @@ const { lang, t } = useI18n()
 
 const outTexts = computed(() => t.value.out)
 
+const counts = computed(() => {
+  const a = active.value
+  const f = a.findings || []
+  return {
+    m: f.filter(x => x.level === 'mandatory').length,
+    r: f.filter(x => x.level !== 'mandatory').length,
+    w: a.warnings ? a.warnings.length : 0
+  }
+})
+const checked = computed(() => !!(active.value.findings || active.value.warnings))
+const clean = computed(() => checked.value && counts.value.m + counts.value.r + counts.value.w === 0)
+
 const current = ref(0)
 const msg = ref('')
 const active = computed(() => props.tabs[Math.min(current.value, props.tabs.length - 1)])
@@ -42,6 +54,24 @@ function download() {
 
 <template>
   <section class="panel out" :aria-label="outTexts.label">
+    <div v-if="checked" class="summary" role="status">
+      <p class="summary-head">
+        <strong>{{ outTexts.statusHead }}:</strong>
+        <span v-if="clean"> {{ outTexts.statusClean }}</span>
+        <span v-else :class="{ warn: counts.m + counts.w > 0 }"> {{ outTexts.statusCounts.replace('{m}', String(counts.m)).replace('{r}', String(counts.r)).replace('{w}', String(counts.w)) }}</span>
+      </p>
+      <p v-if="active.warnings && active.warnings.length" class="warn">
+        {{ outTexts.missing }}{{ active.warnings.join(outTexts.listSep) }}
+      </p>
+      <div v-if="active.findings && active.findings.length" class="findings">
+        <p class="hint">{{ outTexts.findingsHead }}</p>
+        <ul>
+          <li v-for="(f, i) in active.findings" :key="i" :class="f.level">
+            [{{ f.id }}, {{ f.level === 'mandatory' ? outTexts.mandatory : outTexts.recommended }}] {{ f.text }}
+          </li>
+        </ul>
+      </div>
+    </div>
     <div class="tabs" role="tablist">
       <button
         v-for="(tabItem, i) in tabs"
@@ -53,28 +83,20 @@ function download() {
         @click="current = i"
       >{{ tabItem.label }}</button>
     </div>
-    <p v-if="active.warnings && active.warnings.length" class="warn">
-      {{ outTexts.missing }}{{ active.warnings.join(outTexts.listSep) }}
-    </p>
     <p v-if="active.note" class="hint">{{ active.note }}</p>
-    <div v-if="active.findings && active.findings.length" class="findings">
-      <p class="warn">{{ outTexts.findingsHead }}</p>
-      <ul>
-        <li v-for="(f, i) in active.findings" :key="i" :class="f.level">
-          [{{ f.id }}, {{ f.level === 'mandatory' ? outTexts.mandatory : outTexts.recommended }}] {{ f.text }}
-        </li>
-      </ul>
-    </div>
-    <div class="bar">
+    <pre>{{ active.content }}</pre>
+    <div class="bar sticky-bar">
       <button type="button" class="primary" @click="copy">{{ outTexts.copy }}</button>
       <button type="button" @click="download">{{ outTexts.saveAs.replace('{ext}', active.ext) }}</button>
       <span class="status" role="status">{{ msg }}</span>
     </div>
-    <pre>{{ active.content }}</pre>
   </section>
 </template>
 
 <style scoped>
-.findings ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 0.85rem; }
+.summary { border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; margin-bottom: 10px; }
+.summary p { margin: 0 0 4px; }
+.findings ul { margin: 0; padding-left: 1.2em; font-size: 0.85rem; }
 .findings li.mandatory { color: var(--warn); }
+.sticky-bar { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 0 0; margin: 10px 0 0; }
 </style>

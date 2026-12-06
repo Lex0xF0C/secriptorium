@@ -70,9 +70,9 @@ describe('Style guide rules', () => {
     expect(bad).toEqual([])
   })
 
-  it('ratchet: shadows and gradients may only decrease (phase 1 removes them)', () => {
+  it('no gradients or shadows in styles', () => {
     let n = 0
     for (const f of styleFiles) n += (read(f).match(/gradient|box-shadow|text-shadow/g) || []).length
-    expect(n).toBeLessThanOrEqual(5)
+    expect(n).toBe(0)
   })
 })

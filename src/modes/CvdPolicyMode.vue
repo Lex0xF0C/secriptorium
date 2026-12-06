@@ -60,7 +60,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <!-- 左側：入力フォームパネル -->
     <section class="panel" aria-label="CVD Policy Form">
       <h2>{{ ui.cvdTitle }}</h2>
@@ -132,7 +132,7 @@ const tabs = computed<OutputTab[]>(() => [
 
     <!-- 右側：共通 OutputPanel によるリアルタイムプレビュー＆保存出力 -->
     <OutputPanel class="out" :tabs="tabs" base-name="cvd-policy" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

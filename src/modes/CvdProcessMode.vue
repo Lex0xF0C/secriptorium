@@ -107,7 +107,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <!-- 左側：入力＆チェックリストフォーム -->
     <section class="panel" aria-label="CVDプロセス管理フォーム">
       <h2>{{ ui.title || 'CVDプロセス管理・タイムライン生成' }}</h2>
@@ -276,7 +276,7 @@ const tabs = computed<OutputTab[]>(() => [
 
     <!-- 右側：共通 OutputPanel によるリアルタイムプレビュー＆保存出力 -->
     <OutputPanel class="out" :tabs="tabs" base-name="cvd-process-report" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

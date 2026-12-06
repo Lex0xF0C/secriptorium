@@ -92,7 +92,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <section class="panel" aria-label="Secure by Design Attestation Input">
       <h2>{{ t.sbdAttestationUi?.title }}</h2>
       <p class="sub-intro">{{ t.sbdAttestationUi?.subtitle }}</p>
@@ -213,7 +213,7 @@ const tabs = computed<OutputTab[]>(() => [
     </section>
 
     <OutputPanel class="out" :tabs="tabs" base-name="sbd-minimum-evidence-attestation" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

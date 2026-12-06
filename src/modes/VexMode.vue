@@ -75,7 +75,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <section class="panel" aria-label="CSAF 2.1 VEX Form">
       <h2>{{ t.vex?.title || 'Product Portfolio VEX Generator' }}</h2>
       <p class="sub-intro">{{ t.vex?.intro }}</p>
@@ -174,7 +174,7 @@ const tabs = computed<OutputTab[]>(() => [
     </section>
 
     <OutputPanel class="out" :tabs="tabs" base-name="csaf-vex" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

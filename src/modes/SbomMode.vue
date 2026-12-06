@@ -163,7 +163,7 @@ const tabs = computed<OutputTab[]>(() => [
 </script>
 
 <template>
-  <main class="cols">
+  <div class="cols">
     <section class="panel" aria-label="SBOM / VEX Inputs">
       <h2>SBOM / VEX (CycloneDX 1.6) {{ t.sbomUi.authoring }}</h2>
       
@@ -408,7 +408,7 @@ const tabs = computed<OutputTab[]>(() => [
     </section>
 
     <OutputPanel class="out" :tabs="tabs" base-name="sbom-vex" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

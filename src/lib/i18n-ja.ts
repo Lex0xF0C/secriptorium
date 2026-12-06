@@ -17,6 +17,7 @@ export interface AdvisoryI18n {
   sbomUi: Record<string, string>;
   cvssUi: Record<string, string>;
   out: Record<string, string>;
+  nav: Record<string, string>;
   vex: {
     statusAria: string
     justAria: string
@@ -903,6 +904,30 @@ export const I18N_JA: AdvisoryI18n = {
     "remaining": "あと {n} 項目を選ぶと、基本スコアとベクターが入ります。",
     "reset": "選択をすべて解除"
   },
+  "nav": {
+    "label": "作業",
+    "skip": "本文へスキップ",
+    "start": "はじめに",
+    "startPage": "概要",
+    "craPath": "CRA への道筋",
+    "prepare": "準備",
+    "inventory": "資産一覧",
+    "disclose": "開示",
+    "reference": "参照",
+    "startTitle": "どの作業から始めますか",
+    "startLead": "必要な作業を選んでください。入力または貼り付けた内容を、機械可読なファイルに変換してダウンロードできます。",
+    "startLimits": "制約：すべてブラウザ内で動作し、入力内容は送信も保存もされません。ページを再読み込みすると入力は消えるため、必要なものはダウンロードしてください。組み込みの検査は自己点検の補助であり、公式な検証ではありません。",
+    "open": "開く",
+    "craLead": "EU サイバーレジリエンス法（CRA）で想定される脆弱性対応の流れを 4 つの段階で示します。法的助言ではなく、適合を保証せず、ENISA の報告プラットフォームでもありません。",
+    "descSecuritytxt": "脆弱性報告の連絡窓口を公開します（RFC 9116）。",
+    "descCvd": "協調的脆弱性開示（CVD）ポリシーを作成します。",
+    "descSbdattestation": "セキュア・バイ・デザインの最低限の証跡を記録します。",
+    "descSbom": "ソフトウェア部品を整理し、CycloneDX 1.6 または SPDX 3.0.1 で出力します。",
+    "descAdvisory": "セキュリティアドバイザリを作成し、CSAF 2.1（カレントプラクティス版）で出力します。",
+    "descVex": "脆弱性の影響を受ける製品を、CSAF 2.1 VEX として示します。",
+    "descCvdprocess": "報告された脆弱性への対応を段階ごとに追跡します。",
+    "descCvss": "CVSS v3.0・v3.1・v4.0 で脆弱性をスコアリングします。"
+  },
   "out": {
     "listSep": "、",
     "label": "出力",
@@ -913,6 +938,9 @@ export const I18N_JA: AdvisoryI18n = {
     "saved": "保存しました",
     "missing": "この形式として足りない項目：",
     "findingsHead": "CSAF 2.1 のテストを参考にした構造チェック（自己点検の補助であり、適合を保証するものではありません。公式バリデーターでも確認してください）：",
+    "statusHead": "状態",
+    "statusClean": "組み込みの検査では問題は見つかりませんでした。完全な検証ではありません。",
+    "statusCounts": "必須 {m} 件、推奨 {r} 件、不足 {w} 件",
     "mandatory": "必須",
     "recommended": "推奨",
     "tlpLabel": "TLP ラベル（CSAF 2.1 の distribution）",

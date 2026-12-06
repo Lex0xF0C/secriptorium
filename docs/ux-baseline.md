@@ -29,3 +29,7 @@ Term counts that need one agreed spelling: VEX 13, SBOM 10, CVD 15, PSIRT 12, ad
 ## Open items for Phase 1
 
 Task navigation, removal of the repeated banner, status summary above output, sticky Copy/Download bar, removal of the remaining gradient/shadow rules, keyboard-only walkthrough.
+
+## Phase 1 result
+
+Left task navigation (Start, Prepare, Inventory, Disclose, Reference), start page, CRA path page (no longer a banner on every screen), status summary above output, sticky Copy/Download bar, skip link, no gradients or shadows. axe-core: zero violations on all 10 pages at 1360 px and 390 px (light) and 1360 px (dark); no horizontal overflow at 390 px; keyboard-only tab order and Enter activation verified.
