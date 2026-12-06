@@ -6,7 +6,7 @@ type Lang = 'ja' | 'en'
 // Markdown レポートと警告の文言（言語別）
 const TX = {
   ja: {
-    wId: '管理番号 / CVE ID', wTitle: '脆弱性件名・タイトル', wRecv: '報告受領日',
+    wDates: '目標公開日が報告受領日より前になっています', wId: '管理番号 / CVE ID', wTitle: '脆弱性件名・タイトル', wRecv: '報告受領日',
     unset: '（未設定）', noTitle: '（タイトル未入力）', empty: '（未入力）', noDate: '日付未記録',
     h1: 'CVD プロセス管理進捗レポート', caseTitle: '案件タイトル', h2a: '1. 案件基本情報',
     item: '項目', content: '内容', rId: '管理番号 / CVE ID', rTitle: '脆弱性件名', rReporter: '報告者',
@@ -17,7 +17,7 @@ const TX = {
     footer: '* 本進捗レポートは Secriptorium CVDプロセス管理ツール（完全ブラウザ完結型）にて動的生成されました。',
   },
   en: {
-    wId: 'Advisory ID / CVE ID', wTitle: 'Vulnerability title', wRecv: 'Report received date',
+    wDates: 'The target release date is before the report received date', wId: 'Advisory ID / CVE ID', wTitle: 'Vulnerability title', wRecv: 'Report received date',
     unset: '(not set)', noTitle: '(no title)', empty: '(not entered)', noDate: 'date not recorded',
     h1: 'CVD Process Progress Report', caseTitle: 'Case title', h2a: '1. Case Overview',
     item: 'Item', content: 'Details', rId: 'Advisory ID / CVE ID', rTitle: 'Vulnerability title', rReporter: 'Reporter',
@@ -157,6 +157,7 @@ export function cvdProcessWarnings(form: CvdProcessForm, lang: Lang = 'ja'): str
   if (!form.cveId.trim()) w.push(X.wId)
   if (!form.title.trim()) w.push(X.wTitle)
   if (!form.receivedDate.trim()) w.push(X.wRecv)
+  if (form.receivedDate && form.targetReleaseDate && form.targetReleaseDate < form.receivedDate) w.push(X.wDates)
   return w
 }
 
@@ -172,9 +173,20 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'j
 
   const { total, completed, percent } = calculateProgress(form)
 
-  const barLength = 20
-  const filledLength = Math.round((percent / 100) * barLength)
-  const progressBar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength)
+  const defs = (lang === 'en' ? I18N_EN : I18N_JA).cvdProcessPhases || []
+  // Titles come from the dictionary of the chosen language, so a report is never half in another language.
+  const localized = form.phases.map((phase) => {
+    const pd = defs.find((d) => d.id === phase.id)
+    return {
+      ...phase,
+      title: pd?.title ?? phase.title,
+      description: pd?.description ?? phase.description,
+      items: phase.items.map((it) => {
+        const id = pd?.items.find((x) => x.id === it.id)
+        return { ...it, title: id?.title ?? it.title, description: id?.description ?? it.description }
+      }),
+    }
+  })
 
   const lines: string[] = [
     `# ${X.h1}: ${cve}`,
@@ -193,20 +205,18 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'j
     `| **${X.rTarget}** | ${targetDate} |`,
     `| **${X.rProgress}** | **${percent}%** (${X.stepsDone(completed, total)}) |`,
     '',
-    `**${X.progress}**: \`[${progressBar}]\` ${percent}%`,
-    '',
     `## ${X.h2b}`,
     ''
   ]
 
   const completedItems: Array<{ phaseTitle: string; title: string; date: string; notes: string }> = []
-  form.phases.forEach((phase) => {
+  localized.forEach((phase) => {
     phase.items.forEach((item) => {
       if (item.completed) {
         completedItems.push({
           phaseTitle: phase.title,
           title: item.title,
-          date: item.completedDate.trim() || '日付未記録',
+          date: item.completedDate.trim() || X.noDate,
           notes: item.notes.trim()
         })
       }
@@ -228,7 +238,7 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'j
 
   lines.push(`## ${X.h2c}`, '')
 
-  form.phases.forEach((phase) => {
+  localized.forEach((phase) => {
     lines.push(`### ${phase.title}`)
     if (phase.description) {
       lines.push(`_${phase.description}_`, '')
@@ -236,7 +246,7 @@ export function generateCvdProcessMarkdown(form: CvdProcessForm, lang: Lang = 'j
 
     phase.items.forEach((item) => {
       const checkMark = item.completed ? '[x]' : '[ ]'
-      const dateStr = item.completedDate.trim() ? ` (${X.doneOn}: ${item.completedDate.trim()})` : ''
+      const dateStr = item.completed && item.completedDate.trim() ? ` (${X.doneOn}: ${item.completedDate.trim()})` : ''
       lines.push(`- ${checkMark} **${item.title}**${dateStr}`)
       lines.push(`  ${item.description}`)
       if (item.notes.trim()) {
@@ -265,6 +275,8 @@ export function generateCvdProcessJson(form: CvdProcessForm): string {
   const { total, completed, percent } = calculateProgress(form)
   const exportData = {
     generator: 'Secriptorium CVD Process Manager',
+    format: 'secriptorium-cvd-process',
+    formatVersion: 1,
     exportedAt: new Date().toISOString(),
     progress: {
       totalItems: total,
@@ -283,4 +295,71 @@ export function generateCvdProcessJson(form: CvdProcessForm): string {
     phases: form.phases
   }
   return JSON.stringify(exportData, null, 2)
+}
+
+const MAX_JSON = 500_000
+const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const str = (v: unknown, max = 2000): string => (typeof v === 'string' ? v.slice(0, max) : '')
+
+export interface CvdProcessImport {
+  form: CvdProcessForm | null
+  /** Messages for the person: what could not be read or was ignored. */
+  problems: string[]
+}
+
+const IMP = {
+  ja: {
+    tooBig: 'ファイルが大きすぎます。',
+    notJson: 'JSON として読み取れませんでした。',
+    notOurs: 'このツールが保存した作業用コピーではありません。',
+    unknown: (n: number) => `このバージョンの項目一覧にないチェック項目を ${n} 件、読み飛ばしました。`,
+    badDate: (n: number) => `日付の形式が正しくない値を ${n} 件、空にしました（YYYY-MM-DD のみ受け付けます）。`,
+  },
+  en: {
+    tooBig: 'The file is too large.',
+    notJson: 'The file could not be read as JSON.',
+    notOurs: 'This is not a working copy saved by this tool.',
+    unknown: (n: number) => `Skipped ${n} checklist item(s) that are not in this version's list.`,
+    badDate: (n: number) => `Cleared ${n} date value(s) that were not in YYYY-MM-DD format.`,
+  },
+} as const
+
+/**
+ * Read a working copy saved with "JSON data" back into the form. Only known fields are taken over,
+ * and only items whose ids exist in the current checklist; nothing is run or fetched.
+ */
+export function parseCvdProcessJson(text: string, lang: Lang = 'ja'): CvdProcessImport {
+  const X = IMP[lang]
+  if (text.length > MAX_JSON) return { form: null, problems: [X.tooBig] }
+  let data: any
+  try { data = JSON.parse(text) } catch { return { form: null, problems: [X.notJson] } }
+  if (!data || typeof data !== 'object' || data.format !== 'secriptorium-cvd-process' || !Array.isArray(data.phases)) {
+    return { form: null, problems: [X.notOurs] }
+  }
+  const form = defaultCvdProcessForm(lang)
+  const m = data.metadata && typeof data.metadata === 'object' ? data.metadata : {}
+  let badDate = 0
+  const date = (v: unknown) => { if (v === '' || v === undefined || v === null) return ''; if (isDate(v)) return v; badDate++; return '' }
+  form.cveId = str(m.cveId, 200)
+  form.title = str(m.title, 500)
+  form.reporter = str(m.reporter, 500)
+  form.assignee = str(m.assignee, 500)
+  form.receivedDate = date(m.receivedDate)
+  form.targetReleaseDate = date(m.targetReleaseDate)
+  form.generalNotes = str(m.generalNotes, 10000)
+  let unknown = 0
+  for (const sp of data.phases) {
+    const phase = form.phases.find((p) => p.id === sp?.id)
+    for (const si of Array.isArray(sp?.items) ? sp.items : []) {
+      const item = phase?.items.find((i) => i.id === si?.id)
+      if (!item) { unknown++; continue }
+      item.completed = si.completed === true
+      item.completedDate = item.completed ? date(si.completedDate) : ''
+      item.notes = str(si.notes, 2000)
+    }
+  }
+  const problems: string[] = []
+  if (unknown) problems.push(X.unknown(unknown))
+  if (badDate) problems.push(X.badDate(badDate))
+  return { form, problems }
 }

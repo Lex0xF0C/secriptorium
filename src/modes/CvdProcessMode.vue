@@ -7,8 +7,8 @@ import {
   cvdProcessWarnings,
   generateCvdProcessMarkdown,
   generateCvdProcessJson,
+  parseCvdProcessJson,
   type CvdProcessForm,
-  type CvdProcessPhase,
   type CvdProcessItem
 } from '../lib/cvd-process'
 import OutputPanel from '../components/OutputPanel.vue'
@@ -33,32 +33,49 @@ const showToast = (msg: string) => {
 
 const progress = computed(() => calculateProgress(form.value))
 
-const toggleItem = (item: CvdProcessItem) => {
-  item.completed = !item.completed
-  if (item.completed && !item.completedDate) {
-    const d = new Date()
-    const p = (n: number) => String(n).padStart(2, '0')
-    item.completedDate = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-  }
-}
-
-const setPhaseState = (phase: CvdProcessPhase, completed: boolean) => {
+const todayStr = () => {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
-  const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
 
+// Unchecking clears the date, so a report never shows a completion date for an open step.
+const toggleItem = (item: CvdProcessItem) => {
+  item.completed = !item.completed
+  item.completedDate = item.completed ? item.completedDate || todayStr() : ''
+}
+
+// The phase buttons act on the stored phase, not on the localized copy used for display.
+const setPhaseState = (phaseId: string, completed: boolean) => {
+  const phase = form.value.phases.find((p) => p.id === phaseId)
+  if (!phase) return
+  const today = todayStr()
   phase.items.forEach((item) => {
     item.completed = completed
-    if (completed && !item.completedDate) {
-      item.completedDate = today
-    }
+    item.completedDate = completed ? item.completedDate || today : ''
   })
 }
 
+// Resetting asks for a second click instead of opening a browser dialog.
+const confirmReset = ref(false)
 const resetForm = () => {
-  if (window.confirm(ui.value.resetConfirm || 'チェックリストの入力をデフォルト初期状態に戻します。よろしいですか？')) {
-    form.value = defaultCvdProcessForm(lang.value)
-    showToast(ui.value.resetToast || '初期状態にリセットしました')
+  form.value = defaultCvdProcessForm(lang.value)
+  confirmReset.value = false
+  showToast(ui.value.resetToast)
+}
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const importProblems = ref<string[]>([])
+const openCopy = async (ev: Event) => {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const { form: f, problems } = parseCvdProcessJson(await file.text(), lang.value)
+  importProblems.value = problems
+  if (f) {
+    form.value = f
+    showToast(ui.value.openedToast)
   }
 }
 
@@ -90,7 +107,7 @@ const warnings = computed<string[]>(() => cvdProcessWarnings(form.value, lang.va
 const tabs = computed<OutputTab[]>(() => [
   {
     id: 'markdown',
-    label: ui.value.tabMarkdown || 'Markdown進捗レポート',
+    label: ui.value.tabMarkdown,
     content: markdownOutput.value,
     ext: '.md',
     mime: 'text/markdown;charset=utf-8',
@@ -98,7 +115,7 @@ const tabs = computed<OutputTab[]>(() => [
   },
   {
     id: 'json',
-    label: ui.value.tabJson || 'JSONデータ (バックアップ)',
+    label: ui.value.tabJson,
     content: jsonOutput.value,
     ext: '.json',
     mime: 'application/json;charset=utf-8'
@@ -109,8 +126,8 @@ const tabs = computed<OutputTab[]>(() => [
 <template>
   <div class="cols">
     <!-- 左側：入力＆チェックリストフォーム -->
-    <section class="panel" aria-label="CVDプロセス管理フォーム">
-      <h2>{{ ui.title || 'CVDプロセス管理・タイムライン生成' }}</h2>
+    <section class="panel" :aria-label="ui.title">
+      <h2>{{ ui.title }}</h2>
       <p class="sub-intro">{{ ui.subtitle }}</p>
 
       <!-- トースト通知 -->
@@ -120,41 +137,40 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 完全ブラウザ完結・データ不保持の警告バッジ -->
       <div class="notice-box">
-        <span class="notice-icon"></span>
         <p class="notice-text">{{ ui.noticeBadge }}</p>
       </div>
 
       <!-- 案件基本情報 -->
       <fieldset class="section-box">
-        <legend>{{ ui.legendBasic || '1. 案件基本情報' }}</legend>
+        <legend>{{ ui.legendBasic }}</legend>
         <div class="row">
-          <label>{{ fields.cveId?.split('|')[0] || '管理番号 / CVE ID' }}
+          <label>{{ fields.cveId?.split('|')[0] }}
             <span class="hint">{{ fields.cveId?.split('|')[1] }}</span>
             <input type="text" v-model="form.cveId" placeholder="e.g., CVE-2026-0001 / CVD-2026-001" />
           </label>
-          <label>{{ fields.title?.split('|')[0] || '脆弱性件名・タイトル' }}
+          <label>{{ fields.title?.split('|')[0] }}
             <span class="hint">{{ fields.title?.split('|')[1] }}</span>
             <input type="text" v-model="form.title" placeholder="e.g., Auth Bypass Flaw" />
           </label>
         </div>
 
         <div class="row">
-          <label>{{ fields.reporter?.split('|')[0] || '報告者名・連絡先' }}
+          <label>{{ fields.reporter?.split('|')[0] }}
             <span class="hint">{{ fields.reporter?.split('|')[1] }}</span>
             <input type="text" v-model="form.reporter" placeholder="e.g., CERT/CC, Researcher" />
           </label>
-          <label>{{ fields.assignee?.split('|')[0] || '社内担当者 / PSIRT' }}
+          <label>{{ fields.assignee?.split('|')[0] }}
             <span class="hint">{{ fields.assignee?.split('|')[1] }}</span>
             <input type="text" v-model="form.assignee" placeholder="e.g., PSIRT Dev Team" />
           </label>
         </div>
 
         <div class="row">
-          <label>{{ fields.receivedDate?.split('|')[0] || '報告受領日' }}
+          <label>{{ fields.receivedDate?.split('|')[0] }}
             <span class="hint">{{ fields.receivedDate?.split('|')[1] }}</span>
             <input type="date" v-model="form.receivedDate" />
           </label>
-          <label>{{ fields.targetReleaseDate?.split('|')[0] || '目標公開日 (エンバーゴ)' }}
+          <label>{{ fields.targetReleaseDate?.split('|')[0] }}
             <span class="hint">{{ fields.targetReleaseDate?.split('|')[1] }}</span>
             <input type="date" v-model="form.targetReleaseDate" />
           </label>
@@ -164,21 +180,35 @@ const tabs = computed<OutputTab[]>(() => [
       <!-- 進捗状況の可視化バー -->
       <div class="progress-box">
         <div class="progress-header">
-          <span class="progress-title">{{ ui.progressLabel || '全体の進捗状況' }}: <strong>{{ progress.percent }}%</strong> ({{ progress.completed }} / {{ progress.total }})</span>
-          <button type="button" class="btn-reset" @click="resetForm">{{ ui.btnReset || 'デフォルト状態にリセット' }}</button>
+          <span class="progress-title">{{ ui.progressLabel }}: <strong>{{ progress.percent }}%</strong> ({{ progress.completed }} / {{ progress.total }})</span>
+          <span class="reset-box">
+            <button type="button" @click="fileInput?.click()">{{ ui.btnOpen }}</button>
+            <input ref="fileInput" type="file" accept="application/json,.json" class="file-hidden" :aria-label="ui.btnOpen" tabindex="-1" @change="openCopy" />
+            <template v-if="!confirmReset">
+              <button type="button" class="btn-reset" @click="confirmReset = true">{{ ui.btnReset }}</button>
+            </template>
+            <template v-else>
+              <span class="hint">{{ ui.resetConfirm }}</span>
+              <button type="button" class="primary" @click="resetForm">{{ ui.btnResetYes }}</button>
+              <button type="button" @click="confirmReset = false">{{ ui.btnCancel }}</button>
+            </template>
+          </span>
         </div>
-        <progress class="cvd-progress-bar" max="100" :value="progress.percent"></progress>
+        <progress class="cvd-progress-bar" max="100" :value="progress.percent" :aria-label="ui.progressLabel"></progress>
+        <ul v-if="importProblems.length" class="import-warnings">
+          <li v-for="(w, i) in importProblems" :key="i">{{ w }}</li>
+        </ul>
 
         <!-- フィルタリングボタン -->
         <div class="filter-bar">
-          <span class="filter-label">{{ ui.filterLabel || '表示フィルター:' }}</span>
+          <span class="filter-label">{{ ui.filterLabel }}</span>
           <button
             type="button"
             class="filter-btn"
             :class="{ active: filterStatus === 'all' }"
             @click="filterStatus = 'all'"
           >
-            {{ ui.filterAll || 'すべて表示' }}
+            {{ ui.filterAll }}
           </button>
           <button
             type="button"
@@ -186,7 +216,7 @@ const tabs = computed<OutputTab[]>(() => [
             :class="{ active: filterStatus === 'pending' }"
             @click="filterStatus = 'pending'"
           >
-            {{ ui.filterPending || '未完了のみ' }}
+            {{ ui.filterPending }}
           </button>
           <button
             type="button"
@@ -194,14 +224,14 @@ const tabs = computed<OutputTab[]>(() => [
             :class="{ active: filterStatus === 'done' }"
             @click="filterStatus = 'done'"
           >
-            {{ ui.filterDone || '完了済みのみ' }}
+            {{ ui.filterDone }}
           </button>
         </div>
       </div>
 
       <!-- フェーズ別チェックリスト -->
       <div class="phases-container">
-        <h3 class="section-title">{{ ui.phaseTitle || '対応フェーズ別チェックリスト' }}</h3>
+        <h3 class="section-title">{{ ui.phaseTitle }}</h3>
 
         <div v-for="phase in localizedPhases" :key="phase.id" class="phase-card">
           <div class="phase-header">
@@ -210,11 +240,11 @@ const tabs = computed<OutputTab[]>(() => [
               <p class="phase-desc">{{ phase.description }}</p>
             </div>
             <div class="phase-actions">
-              <button type="button" class="btn-phase-action" @click="setPhaseState(phase, true)">
-                {{ ui.btnAllDone || '全完了' }}
+              <button type="button" class="btn-phase-action" :aria-label="ui.btnAllDone + ': ' + phase.title" @click="setPhaseState(phase.id, true)">
+                {{ ui.btnAllDone }}
               </button>
-              <button type="button" class="btn-phase-action" @click="setPhaseState(phase, false)">
-                {{ ui.btnAllClear || '解除' }}
+              <button type="button" class="btn-phase-action" :aria-label="ui.btnAllClear + ': ' + phase.title" @click="setPhaseState(phase.id, false)">
+                {{ ui.btnAllClear }}
               </button>
             </div>
           </div>
@@ -241,7 +271,7 @@ const tabs = computed<OutputTab[]>(() => [
 
               <div class="item-meta">
                 <div class="item-date-input">
-                  <span class="meta-label">{{ ui.completedDateLabel || '完了日:' }}</span>
+                  <span class="meta-label">{{ ui.completedDateLabel }}</span>
                   <input
                     type="date"
                     :aria-label="ui.completedDateLabel"
@@ -252,8 +282,9 @@ const tabs = computed<OutputTab[]>(() => [
                 <div class="item-notes-input">
                   <input
                     type="text"
+                    :aria-label="ui.notesPh"
                     v-model="item.notes"
-                    :placeholder="ui.notesPh || 'メモ・関連URL・対応者など'"
+                    :placeholder="ui.notesPh"
                   />
                 </div>
               </div>
@@ -264,12 +295,12 @@ const tabs = computed<OutputTab[]>(() => [
 
       <!-- 全体備考 -->
       <fieldset class="section-box">
-        <legend>{{ fields.generalNotes?.split('|')[0] || '全体備考・特記事項' }}</legend>
+        <legend>{{ fields.generalNotes?.split('|')[0] }}</legend>
         <p class="hint">{{ fields.generalNotes?.split('|')[1] }}</p>
         <textarea
           v-model="form.generalNotes"
           rows="3"
-          :placeholder="ui.generalNotesPh || '非公開情報、検証環境、ステークホルダーとの事前調整メモなど'"
+          :placeholder="ui.generalNotesPh"
         ></textarea>
       </fieldset>
     </section>
@@ -302,9 +333,8 @@ const tabs = computed<OutputTab[]>(() => [
   gap: 8px;
   align-items: flex-start;
 }
-.notice-icon {
-  font-size: 1.1rem;
-}
+.file-hidden { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.reset-box { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .notice-text {
   margin: 0;
   font-size: 0.82rem;
@@ -334,6 +364,8 @@ const tabs = computed<OutputTab[]>(() => [
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .progress-title {

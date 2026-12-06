@@ -98,5 +98,6 @@ function download() {
 .summary p { margin: 0 0 4px; }
 .findings ul { margin: 0; padding-left: 1.2em; font-size: 0.85rem; }
 .findings li.mandatory { color: var(--warn); }
-.sticky-bar { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 0 0; margin: 10px 0 0; }
+.out { padding-bottom: 0; }
+.sticky-bar { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 0 14px; margin: 10px 0 0; }
 </style>

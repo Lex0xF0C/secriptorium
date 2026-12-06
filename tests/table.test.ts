@@ -86,3 +86,42 @@ describe('CVD policy HTML export', () => {
     expect(h).toContain('<meta charset="utf-8">')
   })
 })
+
+import { defaultCvdProcessForm, generateCvdProcessMarkdown, generateCvdProcessJson, parseCvdProcessJson, cvdProcessWarnings } from '../src/lib/cvd-process'
+describe('CVD process tracking', () => {
+  const filled = () => {
+    const f = defaultCvdProcessForm('en')
+    f.cveId = 'CVE-2026-0001'; f.title = 'Auth bypass'; f.receivedDate = '2026-12-01'
+    f.phases[0].items[0].completed = true
+    f.phases[0].items[0].completedDate = '2026-12-02'
+    f.phases[0].items[0].notes = 'mail sent'
+    return f
+  }
+  it('a working copy round-trips', () => {
+    const r = parseCvdProcessJson(generateCvdProcessJson(filled()), 'en')
+    expect(r.problems).toEqual([])
+    expect(r.form?.cveId).toBe('CVE-2026-0001')
+    expect(r.form?.phases[0].items[0]).toMatchObject({ completed: true, completedDate: '2026-12-02', notes: 'mail sent' })
+  })
+  it('rejects files that are not working copies and bad dates', () => {
+    expect(parseCvdProcessJson('{"a":1}', 'en').form).toBeNull()
+    expect(parseCvdProcessJson('nope', 'en').form).toBeNull()
+    const j = JSON.parse(generateCvdProcessJson(filled()))
+    j.metadata.receivedDate = '12/01/2026'
+    const r = parseCvdProcessJson(JSON.stringify(j), 'en')
+    expect(r.form?.receivedDate).toBe('')
+    expect(r.problems.length).toBe(1)
+  })
+  it('report follows the chosen language and shows no date for open steps', () => {
+    const f = defaultCvdProcessForm('ja')
+    f.phases[0].items[1].completedDate = '2026-12-05' // open step with a stale date
+    const md = generateCvdProcessMarkdown(f, 'en')
+    expect(md).not.toMatch(/[ぁ-んァ-ン]/)
+    expect(md).not.toContain('2026-12-05')
+    expect(md).not.toMatch(/[█░]/)
+  })
+  it('warns when the target date precedes the received date', () => {
+    const f = filled(); f.targetReleaseDate = '2026-11-01'
+    expect(cvdProcessWarnings(f, 'en').length).toBe(1)
+  })
+})
