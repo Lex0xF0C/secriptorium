@@ -6,17 +6,18 @@ import {
   METRICS, 
   cvssScore, 
   severityOf, 
-  type CvssVersion, 
+  type CvssAnyVersion,
   type Metrics, 
   parseCvss,
   buildVector 
 } from '../lib/cvss'
+import { METRICS4, DEFAULT_METRICS4, parseCvss4, buildVector4, cvss4Score } from '../lib/cvss4'
 import OutputPanel from '../components/OutputPanel.vue'
 import type { OutputTab } from '../lib/output'
 
 const { lang, t } = useI18n()
 
-const version = ref<CvssVersion>('3.1')
+const version = ref<CvssAnyVersion>('3.1')
 const metrics = ref<Metrics>({
   AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'U',
   C: 'H', I: 'H', A: 'H'
@@ -25,17 +26,28 @@ const metrics = ref<Metrics>({
 const vectorInput = ref('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')
 const parseError = ref('')
 
-const currentVector = computed(() => buildVector(version.value, metrics.value))
+const V3_DEFAULT: Metrics = { AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'U', C: 'H', I: 'H', A: 'H' }
+const buildAny = (v: CvssAnyVersion, m: Metrics) => (v === '4.0' ? buildVector4(m) : buildVector(v, m))
+// A vector of either family: v4.0 (base metrics only) or v3.0 / v3.1
+const parseAny = (s: string): { version: CvssAnyVersion; metrics: Metrics } | null => {
+  const m4 = parseCvss4(s)
+  return m4 ? { version: '4.0', metrics: m4 } : parseCvss(s)
+}
+
+const currentVector = computed(() => buildAny(version.value, metrics.value))
 
 const selectOption = (metricCode: string, optionCode: string) => {
   metrics.value = { ...metrics.value, [metricCode]: optionCode }
-  vectorInput.value = buildVector(version.value, metrics.value)
+  vectorInput.value = buildAny(version.value, metrics.value)
   parseError.value = ''
 }
 
-const setVersion = (v: CvssVersion) => {
+const setVersion = (v: CvssAnyVersion) => {
+  // v3.x and v4.0 have different metric sets: switching between the two families restarts from that family's defaults
+  if ((v === '4.0') !== (version.value === '4.0')) metrics.value = { ...(v === '4.0' ? DEFAULT_METRICS4 : V3_DEFAULT) }
   version.value = v
-  vectorInput.value = buildVector(v, metrics.value)
+  vectorInput.value = buildAny(v, metrics.value)
+  parseError.value = ''
 }
 
 const applyVector = () => {
@@ -44,7 +56,7 @@ const applyVector = () => {
     parseError.value = 'Invalid input'
     return
   }
-  const parsed = parseCvss(val.trim())
+  const parsed = parseAny(val.trim())
   if (parsed) {
     version.value = parsed.version
     metrics.value = parsed.metrics
@@ -54,17 +66,17 @@ const applyVector = () => {
   }
 }
 
-const applyPreset = (presetVector: string, presetVer: CvssVersion = '3.1') => {
-  version.value = presetVer
+const applyPreset = (presetVector: string) => {
   vectorInput.value = presetVector
-  const parsed = parseCvss(presetVector)
+  const parsed = parseAny(presetVector)
   if (parsed) {
+    version.value = parsed.version
     metrics.value = parsed.metrics
     parseError.value = ''
   }
 }
 
-const score = computed(() => cvssScore(version.value, metrics.value))
+const score = computed(() => (version.value === '4.0' ? cvss4Score(metrics.value) : cvssScore(version.value, metrics.value)))
 const severity = computed(() => severityOf(score.value))
 
 // 言語に応じた深刻度ラベルの取得
@@ -75,6 +87,18 @@ const severityLabel = computed(() => {
 
 // 言語に応じた各メトリック定義の動的生成
 const localizedMetrics = computed(() => {
+  if (version.value === '4.0') {
+    const d4 = t.value.cvss4 || {}
+    return METRICS4.map((m) => {
+      const e = d4[m.code]
+      return {
+        code: m.code,
+        name: e ? e[0] : m.code,
+        desc: e ? e[1] : '',
+        options: m.options.map((o) => ({ code: o, label: e?.[2]?.[o]?.[0] ?? o, desc: e?.[2]?.[o]?.[1] ?? '' })),
+      }
+    })
+  }
   const i18nCvss = t.value.cvss || {}
   return METRICS.map((m) => {
     const loc = i18nCvss[m.code]
@@ -149,6 +173,15 @@ const tabs = computed<OutputTab[]>(() => [
               @change="setVersion('3.0')" 
             /> CVSS v3.0
           </label>
+          <label class="radio-label">
+            <input 
+              type="radio" 
+              name="cvss-ver" 
+              class="radio-input"
+              :checked="version === '4.0'" 
+              @change="setVersion('4.0')" 
+            /> CVSS v4.0
+          </label>
         </div>
       </div>
 
@@ -168,6 +201,7 @@ const tabs = computed<OutputTab[]>(() => [
         </div>
       </div>
       <p v-if="parseError" class="hint warn parse-error">{{ parseError }}</p>
+      <p v-if="version === '4.0'" class="hint">{{ t.cvssUi.v4Scope }} {{ t.cvssUi.v4Credit }} <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">{{ t.cvssUi.noticesLink }}</a></p>
 
       <!-- スコアタワー -->
       <div class="score-tower" :data-severity="severity">

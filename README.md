@@ -16,7 +16,7 @@
 
 **Purpose:** Secriptorium helps people who still manage vulnerabilities, software assets and version information by hand in Excel and other spreadsheets to move, with minimal effort, to machine-readable data (CycloneDX, CSAF 2.1 VEX, security.txt and more). Paste your spreadsheet rows, review the checks, and download the result. Nothing is uploaded.
 
-A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.1 (JSON) output tab with warnings for missing items.
+A client-side web utility that helps with publishing and disclosing vulnerability information. It supports **advisory authoring** (Markdown), **CVSS v3.x / v4.0 calculation**, **SBOM / VEX authoring** (CycloneDX JSON / CSAF VEX), **security.txt (RFC 9116) generation**, and **CVD policy creation**. Advisory mode has an experimental CSAF 2.1 (JSON) output tab with warnings for missing items.
 
 Everything you enter is processed locally in your browser and is never transmitted to any external server. There is no backend and no database.
 
@@ -29,8 +29,8 @@ Everything you enter is processed locally in your browser and is never transmitt
   - CWE selection (choosing one fills in description and threat templates), plus direct input for CWEs not in the list and free text when the CWE cannot be determined
   - CVSS metric picker (with explanations) that fills in the base score automatically
   - Real-time **Markdown** output (for web publishing), plus an experimental CSAF 2.1 (JSON) tab (with publisher name / URL inputs; missing items are flagged)
-- **Graphical CVSS v3.x Calculator**
-  - Base score and severity calculations for CVSS v3.0 / v3.1
+- **Graphical CVSS Calculator**
+  - Base score and severity calculations for CVSS v3.0 / v3.1 and **CVSS v4.0** (base metrics only)
   - Preset cards for common attack scenarios (RCE, XSS, LAN-only, Local Admin, etc.)
   - Export assessment results in Markdown and JSON formats
 - **SBOM / VEX Authoring**
@@ -52,7 +52,7 @@ Everything you enter is processed locally in your browser and is never transmitt
 ### Planned Enhancements
 
 - Finish CSAF 2.1 (JSON) output in advisory mode (English output and structural self-checks done; CSAF 2.1 output is in place)
-- Enhanced validation checks against the CSAF 2.1 and CycloneDX schemas (CVSS v4.0 for CSAF 2.1 is also open)
+- Enhanced validation checks against the CSAF 2.1 and CycloneDX schemas 
 - Extended SBOM / VEX features (license details, hashes, visual dependency graphs)
 - Finish multi-language (EN/JA) support. Switching works, but CSAF (advisory / VEX) and CVD process output are bilingual; all screen text now lives in the dictionaries (the disabled GNA mode is excluded) (dictionaries: `src/lib/i18n-ja.ts` / `i18n-en.ts`)
 - The GNA / BCP-06 mode is disabled until its quality is sufficient (its tab is shown greyed out and cannot be selected)
@@ -75,7 +75,8 @@ Everything you enter is processed locally in your browser and is never transmitt
 
 **CVSS**
 
-- CVSS v4.0 is currently not supported due to CSAF 2.1 specification constraints .
+- CVSS v4.0 is supported for **base metrics only** (CVSS-B). Threat, Environmental and Supplemental metrics are not supported, and a vector that contains them is rejected rather than scored as a base score. In CSAF 2.1 output, a v4.0 vector is written to `metrics[].content.cvss_v4` and a v3.x vector to `cvss_v3`.
+- The v4.0 scoring is a TypeScript port of the FIRST.Org reference calculator (https://github.com/FIRSTdotorg/cvss-v4-calculator, BSD-2-Clause, Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors). It was compared with the reference code on all 104,976 base-metric combinations with identical results. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the license text.
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
@@ -115,7 +116,7 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/main.ts` | App bootstrap |
 | `src/App.vue` | App layout and mode switching |
 | `src/modes/AdvisoryMode.vue` | Advisory mode screen |
-| `src/modes/CvssCalculatorMode.vue` | CVSS v3.x calculator mode screen |
+| `src/modes/CvssCalculatorMode.vue` | CVSS calculator mode screen (v3.x and v4.0) |
 | `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX mode screen |
 | `src/modes/VexMode.vue` | Dedicated CSAF 2.1 VEX mode screen |
 | `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) mode screen |
@@ -123,6 +124,7 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/components/OutputPanel.vue` | Shared output panel (tabs, copy, save, warnings) |
 | `src/components/CvssPicker.vue` | CVSS metric picker (with explanations) |
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 calculation and metric definitions |
+| `src/lib/cvss4.ts`, `src/lib/cvss4-data.ts` | CVSS v4.0 base score (port of the FIRST.Org reference calculator, BSD-2-Clause; see THIRD_PARTY_NOTICES.md) |
 | `src/lib/advisory.ts` | Advisory data structure, Markdown and CSAF 2.1 generation and warnings (the CSAF part is used by the experimental CSAF tab of advisory mode) |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX types, TSV parsing, PURL generation, CycloneDX output, checks, demo |
 | `src/lib/spdx.ts` | SPDX 3.0.1 JSON-LD generation from the SBOM form, with notes on ambiguities and limits |
@@ -150,7 +152,7 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 
 **目的:** いまも Excel などの表計算で、脆弱性情報・ソフトウェア資産・バージョン情報を手作業で管理している方が、手軽に機械可読なデータ（CycloneDX、CSAF 2.1 VEX、security.txt など）へ移行できるよう支援します。表のコピー＆貼り付けから、チェック、ダウンロードまで、すべてブラウザの中で完結します。
 
-脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.1 (JSON) の出力タブ（試験的・警告つき）があります。
+脆弱性情報の公表・開示プロセスを支援する、ブラウザだけで動く静的Webツールです。**アドバイザリ作成**（Markdown）、**CVSS v3.x / v4.0 計算**、**SBOM / VEX 作成**（CycloneDX JSON / CSAF VEX）、**security.txt（RFC 9116）生成**、**CVDポリシー作成**に対応しています。アドバイザリモードには CSAF 2.1 (JSON) の出力タブ（試験的・警告つき）があります。
 
 入力内容はこのブラウザの中だけで処理され、外部へ送信されません。サーバーもデータベースもありません。
 
@@ -163,8 +165,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
   - CWE の選択（選ぶと、説明と脅威の定型文を自動挿入）。候補にない CWE の直接入力と、「CWEを判断できない」場合の自由記述にも対応
   - CVSS の項目選択（各項目に説明つき）から、基本スコアを自動入力
   - **Markdown**（WEB掲載用）のリアルタイム出力。CSAF 2.1 (JSON) の試験的な出力タブ（発行者名・発行者URLの入力欄つき。不足項目は警告）
-- **CVSS v3.x グラフィカル計算機**
-  - CVSS v3.0 / v3.1 の基本スコアと深刻度を自動計算（ベクター貼り付け、または項目ごとの説明つきグラフィカル選択）
+- **CVSS グラフィカル計算機**
+  - CVSS v3.0 / v3.1 と **CVSS v4.0**（基本メトリクスのみ）の基本スコアと深刻度を自動計算（ベクター貼り付け、または項目ごとの説明つきグラフィカル選択）
   - よくある脆弱性シナリオ（RCE、XSS/フィッシング、LAN限定、ローカル管理者権限等）の即時適用プリセット
   - Markdown および JSON 形式での評価結果出力
 - **SBOM / VEX 作成支援**
@@ -208,7 +210,8 @@ Please report any bugs or vulnerability issues via GitHub Issues.
 
 **CVSS**
 
-- CVSS v4.0 は、このツールではまだ使えません。CSAF 2.1 では扱えますが、公式の計算ロジックを組み込んでいないためです。
+- CVSS v4.0 は**基本メトリクスのみ**（CVSS-B）に対応しています。脅威・環境・補足のメトリクスには対応しておらず、それらを含むベクトルは、基本スコアとして計算せず、受け付けません。CSAF 2.1 の出力では、v4.0 のベクターは `metrics[].content.cvss_v4` に、v3.x は `cvss_v3` に書きます。
+- v4.0 の計算は、FIRST.Org の公式の計算コード（https://github.com/FIRSTdotorg/cvss-v4-calculator 、BSD-2-Clause、Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors）を TypeScript に移植したものです。基本メトリクスの全 104,976 通りで、公式コードと同じ結果になることを確認しています。ライセンス全文は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にあります。
 
 **SBOM / VEX (CycloneDX / CSAF)**
 
@@ -251,7 +254,7 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 | `src/main.ts` | アプリのエントリーポイント |
 | `src/App.vue` | アプリ全体のレイアウトと各モードの切り替え |
 | `src/modes/AdvisoryMode.vue` | アドバイザリ作成モード画面 |
-| `src/modes/CvssCalculatorMode.vue` | CVSS v3.x 計算機モード画面 |
+| `src/modes/CvssCalculatorMode.vue` | CVSS 計算機モード画面（v3.x と v4.0） |
 | `src/modes/SbomMode.vue` | SBOM / CycloneDX VEX 作成モード画面 |
 | `src/modes/VexMode.vue` | CSAF 2.1 VEX 専用作成モード画面 |
 | `src/modes/SecurityTxtMode.vue` | security.txt (RFC 9116) 作成モード画面 |
@@ -259,6 +262,7 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 | `src/components/OutputPanel.vue` | 共通出力パネル（タブ切替、コピー、保存、警告表示） |
 | `src/components/CvssPicker.vue` | CVSS 評価ピッカー（説明付き選択画面部品） |
 | `src/lib/cvss.ts` | CVSS v3.0 / v3.1 計算ロジック・メトリック定義 |
+| `src/lib/cvss4.ts`, `src/lib/cvss4-data.ts` | CVSS v4.0 基本スコア（FIRST.Org の公式計算コードの移植。BSD-2-Clause、THIRD_PARTY_NOTICES.md を参照） |
 | `src/lib/advisory.ts` | アドバイザリのデータ構造、Markdown と CSAF 2.1 の生成・警告チェック（CSAF の部分はアドバイザリモードの試験的な出力タブで使われています） |
 | `src/lib/sbom.ts` | SBOM / CycloneDX VEX の型定義、TSVパース、PURL生成、CycloneDX出力、チェック、デモ |
 | `src/lib/spdx.ts` | 部品表から SPDX 3.0.1 JSON-LD を生成。曖昧な点と限界の注意書きつき |

@@ -145,7 +145,7 @@ const CSAF_TEXT = {
     pubUrl: '発行者のURL（https:// で始まる）', published: '公開日',
     product: '影響を受ける製品とバージョン', cve: 'CVE番号（CVE-YYYY-NNNN の形式）',
     cwe: 'CWE（CWE-79 のような形式で始める）', cweName: 'CWE の名称（CWE-79 の後ろに続けて入力）', cweVer: 'CWE 仕様のバージョン（例：4.17。CSAF 2.1 の cwes に必須）', noNotes: '脆弱性の説明または脅威（CSAF 2.1 の脆弱性ノートに必要）',
-    cvss40: 'CVSS v3.0/3.1 ベクター（CVSS 4.0 はこのツールでは未対応です）', cvss: 'CVSS v3.0/3.1 ベクター',
+    cvss40: 'CVSS 4.0 ベクター（基本メトリクス11項目だけを、順番どおりに指定してください）', cvss: 'CVSS ベクター（v3.0 / v3.1 / v4.0）',
     noteDesc: '脆弱性の説明', noteImpact: '脆弱性がもたらす脅威', noteSummary: '概要', noteContact: '連絡先',
   },
   en: {
@@ -153,7 +153,7 @@ const CSAF_TEXT = {
     pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date',
     product: 'Affected product and version', cve: 'CVE ID (format: CVE-YYYY-NNNN)',
     cwe: 'CWE (start with a form like CWE-79)', cweName: 'CWE name (after the ID, e.g. CWE-79 Cross-site Scripting)', cweVer: 'CWE specification version (e.g. 4.17; required by CSAF 2.1 cwes)', noNotes: 'Vulnerability description or impact (needed for the CSAF 2.1 vulnerability note)',
-    cvss40: 'CVSS v3.0/3.1 vector (CVSS 4.0 is not supported by this tool yet)', cvss: 'CVSS v3.0/3.1 vector',
+    cvss40: 'CVSS 4.0 vector (exactly the eleven base metrics, in order)', cvss: 'CVSS vector (v3.0, v3.1 or v4.0)',
     noteDesc: 'Vulnerability description', noteImpact: 'Impact of the vulnerability', noteSummary: 'Summary', noteContact: 'Contact',
   },
 } as const
@@ -215,7 +215,7 @@ export function buildCsaf(f: AdvisoryForm, lang: Lang = 'ja') {
         ? [{
             products: ids,
             content: {
-              cvss_v3: {
+              [cv.version === '4.0' ? 'cvss_v4' : 'cvss_v3']: {
                 version: cv.version,
                 vectorString: T(f.cvssVector),
                 baseScore: cv.score,

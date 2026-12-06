@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { METRICS, SEVERITY_JA, buildVector, cvssSummary, parseCvss } from '../lib/cvss'
-import type { CvssVersion } from '../lib/cvss'
+import type { CvssAnyVersion } from '../lib/cvss'
+import { METRICS4, buildVector4, parseCvss4 } from '../lib/cvss4'
 import { useI18n } from '../lib/i18n'
 
 // v-model には CVSS のベクター文字列を渡します。
@@ -12,15 +13,27 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const { t } = useI18n()
 const ui = computed(() => t.value.cvssUi || {})
 
-const version = ref<CvssVersion>('3.1')
+const version = ref<CvssAnyVersion>('3.1')
 const sel = reactive<Record<string, string>>({})
 
-const vector = computed(() => buildVector(version.value, sel))
+const vector = computed(() => (version.value === '4.0' ? buildVector4(sel) : buildVector(version.value, sel)))
 const summary = computed(() => cvssSummary(vector.value))
-const remaining = computed(() => METRICS.filter((m) => !sel[m.code]).length)
+const remaining = computed(() => (version.value === '4.0' ? METRICS4 : METRICS).filter((m) => !sel[m.code]).length)
 
 // 言語設定に応じたメトリクス一覧の動的ローカライズ
 const localizedMetrics = computed(() => {
+  if (version.value === '4.0') {
+    const d4 = t.value.cvss4 || {}
+    return METRICS4.map((m) => {
+      const entry = d4[m.code]
+      return {
+        code: m.code,
+        name: entry ? entry[0] : m.code,
+        desc: entry ? entry[1] : '',
+        options: m.options.map((o) => ({ code: o, label: entry?.[2]?.[o]?.[0] ?? o, desc: entry?.[2]?.[o]?.[1] ?? '' })),
+      }
+    })
+  }
   const dict = t.value.cvss || {}
   return METRICS.map((m) => {
     const entry = dict[m.code]
@@ -53,11 +66,12 @@ watch(
   () => props.modelValue,
   (v) => {
     if (v === vector.value) return
-    const p = parseCvss(v)
-    if (!p) return
-    version.value = p.version
+    const m4 = parseCvss4(v)
+    const p = m4 ? null : parseCvss(v)
+    if (!m4 && !p) return
+    version.value = m4 ? '4.0' : p!.version
     for (const k of Object.keys(sel)) delete sel[k]
-    Object.assign(sel, p.metrics)
+    Object.assign(sel, m4 ?? p!.metrics)
   },
   { immediate: true },
 )
@@ -70,7 +84,10 @@ function pick(metric: string, code: string) {
   update()
 }
 function onVersion(e: Event) {
-  version.value = (e.target as HTMLSelectElement).value as CvssVersion
+  const next = (e.target as HTMLSelectElement).value as CvssAnyVersion
+  // The metric sets of v3.x and v4.0 differ, so switching between the two families clears the selection.
+  if ((next === '4.0') !== (version.value === '4.0')) for (const k of Object.keys(sel)) delete sel[k]
+  version.value = next
   update()
 }
 function clear() {
@@ -85,9 +102,11 @@ function clear() {
       <select :value="version" @change="onVersion">
         <option value="3.1">3.1</option>
         <option value="3.0">3.0</option>
-        <option disabled>{{ ui.ver4Notice || '4.0' }}</option>
+        <option value="4.0">{{ ui.ver4Notice || '4.0' }}</option>
       </select>
     </label>
+
+    <p v-if="version === '4.0'" class="hint">{{ ui.v4Scope }} {{ ui.v4Credit }} <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">{{ ui.noticesLink }}</a></p>
 
     <fieldset v-for="m in localizedMetrics" :key="m.code">
       <legend>{{ m.name }}</legend>

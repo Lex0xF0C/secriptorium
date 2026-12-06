@@ -1,10 +1,14 @@
 // CVSS v3.0 / v3.1 の基本値（Base）の計算と、項目の定義（名称・説明文）。
+// v4.0 の計算は cvss4.ts（FIRST の公式計算コードの移植。BSD-2-Clause、THIRD_PARTY_NOTICES.md を参照）。
 // Vue に依存しません。
 // CVSS は FIRST.Org, Inc. が所有・管理する規格です（条件のもとで使用しています）。
 // 仕様: https://www.first.org/cvss/v3.1/specification-document
 //       https://www.first.org/cvss/v3.0/specification-document
 
+import { cvss4Summary } from './cvss4'
+
 export type CvssVersion = '3.0' | '3.1'
+export type CvssAnyVersion = CvssVersion | '4.0'
 export type Severity = 'NONE' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type Metrics = Record<string, string>
 
@@ -170,7 +174,8 @@ export const SEVERITY_JA: Record<Severity, string> = {
 }
 
 /** ベクターから、バージョン・基本スコア・深刻度を求める（形式が正しくなければ null）。 */
-export function cvssSummary(vector: string): { version: CvssVersion; score: number; severity: Severity } | null {
+export function cvssSummary(vector: string): { version: CvssAnyVersion; score: number; severity: Severity } | null {
+  if (vector.trim().startsWith('CVSS:4.0')) return cvss4Summary(vector)
   const p = parseCvss(vector)
   if (!p) return null
   const score = cvssScore(p.version, p.metrics)

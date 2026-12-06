@@ -18,8 +18,9 @@ describe('CVSS (AGENTS.md の確認用ベクトル)', () => {
   it('影響が全て N = 0', () => {
     expect(cvssSummary('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N')?.score).toBe(0)
   })
-  it('CVSS 4.0 は未対応(null)', () => {
-    expect(cvssSummary('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N')).toBeNull()
+  it('CVSS 4.0 は基本メトリクスのみ対応（脅威メトリクス付きは null）', () => {
+    expect(cvssSummary('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N')?.score).toBe(9.3)
+    expect(cvssSummary('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:A')).toBeNull()
   })
 })
 
@@ -407,5 +408,66 @@ describe('SPDX 3.0.1 出力', () => {
     expect(JSON.stringify(buildSpdx(f))).toBe(JSON.stringify(buildSpdx(f)))
     expect(spdxAmbiguities('ja').length).toBe(spdxAmbiguities('en').length)
     expect(spdxLimits('ja').length).toBe(spdxLimits('en').length)
+  })
+})
+
+import { parseCvss4, buildVector4, cvss4Score, cvss4MacroVector, severity4, cvss4Summary, METRICS4, DEFAULT_METRICS4 } from '../src/lib/cvss4'
+import { cvssSummary } from '../src/lib/cvss'
+
+describe('CVSS v4.0（FIRST の公式計算コードの移植）', () => {
+  // Expected values come from running FIRST's reference JavaScript (cvss_score.js) on each vector.
+  const known: [string, number][] = [
+    ['AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 9.3],
+    ['AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H', 10],
+    ['AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N', 0],
+    ['AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 8.5],
+    ['AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N', 5.3],
+    ['AV:P/AC:H/AT:P/PR:H/UI:A/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L', 1],
+    ['AV:A/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 8.7],
+    ['AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N', 8.2],
+  ]
+  it.each(known)('%s は %s', (v, s) => {
+    expect(cvss4Score(parseCvss4('CVSS:4.0/' + v)!)).toBe(s)
+  })
+  it('深刻度の境界（0.0 / 0.1-3.9 / 4.0-6.9 / 7.0-8.9 / 9.0-10.0）', () => {
+    expect([0, 0.1, 3.9, 4, 6.9, 7, 8.9, 9, 10].map(severity4)).toEqual(['NONE', 'LOW', 'LOW', 'MEDIUM', 'MEDIUM', 'HIGH', 'HIGH', 'CRITICAL', 'CRITICAL'])
+  })
+  it('ベクターの解析：順序・値・項目数が正しいものだけ受け付ける', () => {
+    const ok = 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N'
+    expect(parseCvss4(ok)).toEqual(DEFAULT_METRICS4)
+    expect(buildVector4(parseCvss4(ok)!)).toBe(ok)
+    expect(parseCvss4(ok + '/E:A')).toBeNull() // threat metrics are not accepted
+    expect(parseCvss4(ok.replace('AV:N', 'AV:X'))).toBeNull()
+    expect(parseCvss4(ok.replace('AC:L/AT:N', 'AT:N/AC:L'))).toBeNull()
+    expect(parseCvss4(ok.replace('/SA:N', ''))).toBeNull()
+    expect(parseCvss4(ok.replace('4.0', '3.1'))).toBeNull()
+    expect(buildVector4({ AV: 'N' })).toBe('')
+  })
+  it('cvssSummary は v4.0 も扱い、v3.x の結果は変わらない', () => {
+    expect(cvssSummary('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N')).toEqual({ version: '4.0', score: 9.3, severity: 'CRITICAL' })
+    expect(cvssSummary('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')?.score).toBe(9.8)
+    expect(cvssSummary('CVSS:4.0/AV:N')).toBeNull()
+    expect(cvss4Summary('bogus')).toBeNull()
+  })
+  it('マクロベクターは6桁で、すべての基本ベクターに点数の表がある', () => {
+    expect(cvss4MacroVector(DEFAULT_METRICS4)).toMatch(/^\d{6}$/)
+    expect(METRICS4.map((m) => m.code).join('')).toBe('AVACATPRUIVCVIVASCSISA')
+  })
+  it('CSAF 2.1 のアドバイザリ：v4.0 は cvss_v4 に出力する', () => {
+    const f = { ...emptyForm(), title: 't', advisoryId: 'A-1', publisherName: 'P', publisherNamespace: 'https://e.example', cve: 'CVE-2025-0001',
+      products: [{ name: 'App', version: '1.0' }], description: 'd', cvssVector: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N' }
+    const d: any = buildCsaf(f, 'en')
+    const c = d.vulnerabilities[0].metrics[0].content
+    expect(c.cvss_v3).toBeUndefined()
+    expect(c.cvss_v4).toEqual({ version: '4.0', vectorString: f.cvssVector, baseScore: 9.3, baseSeverity: 'CRITICAL' })
+    expect(csafWarnings(f, 'en').some((w) => w.includes('CVSS'))).toBe(false)
+  })
+  it('第三者ライセンス：公開用のコピーがルートの文書と同じ', () => {
+    const a = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8')
+    expect(readFileSync('public/THIRD_PARTY_NOTICES.md', 'utf8')).toBe(a)
+    expect(a).toContain('Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors')
+    expect(a).toContain('BSD-2-Clause')
+    expect(readFileSync('src/lib/cvss4.ts', 'utf8')).toContain('Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors')
+    expect(readFileSync('src/lib/cvss4-data.ts', 'utf8')).toContain('SPDX-License-Identifier: BSD-2-Clause')
   })
 })

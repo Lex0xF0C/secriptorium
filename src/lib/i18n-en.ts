@@ -38,7 +38,7 @@ export const I18N_EN: AdvisoryI18n = {
     "cwenph": "e.g., Vulnerability caused by out-of-bounds memory access",
     "descl": "Vulnerability Description|Specify: (1) Feature affected, (2) Root flaw, (3) Required attack conditions. Do not include exploit steps.",
     "impl": "Threat / Impact|Potential consequences for users. Do not include exploit steps.",
-    "cvssl": "CVSS v3.1 Base Score",
+    "cvssl": "CVSS Base Score (v3.0 / v3.1 / v4.0)",
     "cvsss": "Calculate CVSS score by selecting metrics below",
     "cvssclear": "Reset All Metrics",
     "scorel": "Base Score",
@@ -176,6 +176,19 @@ export const I18N_EN: AdvisoryI18n = {
     "C": ["Confidentiality (C)", "Impact to the confidentiality of information assets.", { "H": ["High", "Total loss of confidentiality or exposure of critical secrets."], "L": ["Low", "Access to restricted data is limited in scope."], "N": ["None", "No impact to confidentiality."] }],
     "I": ["Integrity (I)", "Impact to the integrity and trustworthiness of system data.", { "H": ["High", "Total loss of system integrity; data can be modified arbitrarily."], "L": ["Low", "Modification of data is possible but limited in scope."], "N": ["None", "No impact to data integrity."] }],
     "A": ["Availability (A)", "Impact to the availability of the target service or system.", { "H": ["High", "Total denial of service or persistent system unavailability."], "L": ["Low", "Performance degradation or short-lived service disruption."], "N": ["None", "No impact to system availability."] }]
+  },
+  "cvss4": {
+    "AV": ["Attack Vector (AV)", "Which context makes exploitation of the vulnerable system possible.", { "N": ["Network", "Exploitable remotely, across one or more network hops, including over the Internet."], "A": ["Adjacent", "Limited to a logically adjacent topology, such as the same shared network segment, Bluetooth, or a secured VPN."], "L": ["Local", "Not bound to the network stack; the attacker works locally or relies on user interaction such as opening a file."], "P": ["Physical", "Requires the attacker to physically touch or manipulate the vulnerable system."] }],
+    "AC": ["Attack Complexity (AC)", "Security-enhancing conditions of the target that the attacker must evade or circumvent.", { "L": ["Low", "No built-in security measures need to be bypassed; the attack can be repeated at will."], "H": ["High", "The attacker must bypass or defeat security-enhancing measures built into the target, such as exploit mitigations."] }],
+    "AT": ["Attack Requirements (AT)", "Whether success depends on specific deployment and execution conditions of the vulnerable system.", { "N": ["None", "The attack does not depend on particular deployment or execution conditions."], "P": ["Present", "Success depends on specific conditions, such as a race condition or an attacker positioned in the network path."] }],
+    "PR": ["Privileges Required (PR)", "Privileges the attacker needs before the attack.", { "N": ["None", "No authentication or privileges are needed."], "L": ["Low", "Basic user capabilities, such as an ordinary account."], "H": ["High", "Significant control, such as administrative privileges."] }],
+    "UI": ["User Interaction (UI)", "Whether a human other than the attacker must take part in the attack.", { "N": ["None", "The attack works without any user interaction."], "P": ["Passive", "Limited, conscious interaction that is not an unusual action, such as viewing a page or opening a received message."], "A": ["Active", "Specific, conscious interaction such as importing a file, disabling a protection, or entering a command."] }],
+    "VC": ["Vulnerable System Confidentiality (VC)", "Impact on the confidentiality of information in the vulnerable system.", { "H": ["High", "Total loss of confidentiality; all information is exposed or the exposed part is critical."], "L": ["Low", "Some information is exposed, but the attacker cannot control what."], "N": ["None", "No loss of confidentiality."] }],
+    "VI": ["Vulnerable System Integrity (VI)", "Impact on the integrity and trustworthiness of data in the vulnerable system.", { "H": ["High", "Total loss of integrity, or modification with a serious consequence."], "L": ["Low", "Some data can be modified, but the attacker cannot control the effect, or the extent is limited."], "N": ["None", "No loss of integrity."] }],
+    "VA": ["Vulnerable System Availability (VA)", "Impact on the availability of the vulnerable system.", { "H": ["High", "Total loss of availability; the resource is fully denied, sustained or persistently."], "L": ["Low", "Reduced performance or interruptions in availability."], "N": ["None", "No impact on availability."] }],
+    "SC": ["Subsequent System Confidentiality (SC)", "Impact on the confidentiality of systems beyond the vulnerable system.", { "H": ["High", "Total loss of confidentiality in subsequent systems."], "L": ["Low", "Some loss of confidentiality in subsequent systems."], "N": ["None", "No loss of confidentiality outside the vulnerable system."] }],
+    "SI": ["Subsequent System Integrity (SI)", "Impact on the integrity of systems beyond the vulnerable system.", { "H": ["High", "Total loss of integrity in subsequent systems."], "L": ["Low", "Some loss of integrity in subsequent systems."], "N": ["None", "No loss of integrity outside the vulnerable system."] }],
+    "SA": ["Subsequent System Availability (SA)", "Impact on the availability of systems beyond the vulnerable system.", { "H": ["High", "Total loss of availability of subsequent systems."], "L": ["Low", "Reduced performance or interruptions in subsequent systems."], "N": ["None", "No impact on availability outside the vulnerable system."] }],
   },
   "presets": {
     "summary": [["Standard Overview", "A vulnerability in Product X version Y and earlier has been identified. Successful exploitation could allow a remote attacker to achieve unauthorized access. Users are advised to apply security updates immediately."]],
@@ -761,7 +774,10 @@ export const I18N_EN: AdvisoryI18n = {
     "titleShort": "SBOM / VEX"
   },
   "cvssUi": {
-    "invalidFormat": "Invalid CVSS vector format",
+    "invalidFormat": "Invalid CVSS vector format (CVSS 4.0 accepts exactly the eleven base metrics, in order)",
+    "noticesLink": "Third-party notices (license text)",
+    "v4Scope": "CVSS v4.0: base metrics only (CVSS-B). Threat, Environmental and Supplemental metrics are not supported, and a vector that contains them is rejected instead of being scored as a base score.",
+    "v4Credit": "CVSS v4.0 scores are calculated with a TypeScript port of the FIRST.Org reference calculator (BSD-2-Clause, Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors). CVSS is owned and managed by FIRST.Org, Inc. See THIRD_PARTY_NOTICES.md.",
     "apply": "Apply",
     "scenariosTitle": "Common Vulnerability Scenarios:",
     "scenarioRceTitle": "Unauthenticated Remote (RCE)",
@@ -773,7 +789,7 @@ export const I18N_EN: AdvisoryI18n = {
     "scenarioPrivTitle": "Local Privilege Escalation",
     "scenarioPrivDesc": "Attacker with existing local access escalates privileges to administrative levels.",
     "ver": "CVSS version",
-    "ver4Notice": "4.0 (not supported by this tool yet; CSAF 2.1 can carry it, but the official calculator logic is not built in)",
+    "ver4Notice": "4.0 (base metrics only)",
     "summary": "Base score {score} ({sev}) / {vector}",
     "remaining": "Select {n} more item(s) to get the base score and vector.",
     "reset": "Clear all selections"
