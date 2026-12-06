@@ -134,7 +134,10 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
 | `src/lib/i18n-ja.ts` | Japanese UI text, presets and CWE samples for advisory mode |
 | `src/lib/output.ts` | Type definition for OutputPanel |
+| `src/styles/tokens.css` | Design tokens (colours, type, spacing; light and dark) |
 | `src/style.css` | Global styles (dark mode and responsive) |
+| `docs/STYLE.md` | Style guide |
+| `tests/ui-rules.test.ts` | UI rules (no stray colours, emoji, inline styles, duplicated text) |
 
 ### Security Policy
 
@@ -272,7 +275,9 @@ Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Page
 | `src/lib/cvd-policy.ts` | CVD ポリシー Markdown フォーマット生成 |
 | `src/lib/i18n-ja.ts` | アドバイザリモードの日本語の文言、定型文プリセット、CWE例文 |
 | `src/lib/output.ts` | OutputPanel 用の型定義 |
+| `src/styles/tokens.css` | デザイントークン（色・文字・余白、ライト/ダーク） |
 | `src/style.css` | 全体スタイル（ダークモード対応・レスポンシブ） |
+| `docs/STYLE.md` | スタイルガイド |
 
 ### セキュリティ方針
 

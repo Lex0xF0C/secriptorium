@@ -244,6 +244,7 @@ const tabs = computed<OutputTab[]>(() => [
                   <span class="meta-label">{{ ui.completedDateLabel || '完了日:' }}</span>
                   <input
                     type="date"
+                    :aria-label="ui.completedDateLabel"
                     v-model="item.completedDate"
                     :disabled="!item.completed"
                   />
@@ -389,7 +390,7 @@ const tabs = computed<OutputTab[]>(() => [
 }
 .filter-btn.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   border-color: var(--accent);
 }
 

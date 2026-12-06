@@ -139,13 +139,13 @@ const tabs = computed<OutputTab[]>(() => [
               <button type="button" @click="removeProduct(idx)">{{ t.vex?.btnDelProd }}</button>
             </div>
             <div class="r2">
-              <select v-model="p.status">
+              <select v-model="p.status" :aria-label="t.vex?.statusAria">
                 <option value="known_not_affected">{{ t.vex?.status['known_not_affected'] }}</option>
                 <option value="known_affected">{{ t.vex?.status['known_affected'] }}</option>
                 <option value="fixed">{{ t.vex?.status['fixed'] }}</option>
                 <option value="under_investigation">{{ t.vex?.status['under_investigation'] }}</option>
               </select>
-              <select v-if="p.status === 'known_not_affected'" v-model="p.justification">
+              <select v-if="p.status === 'known_not_affected'" v-model="p.justification" :aria-label="t.vex?.justAria">
                 <option value="vulnerable_code_not_present">{{ t.vex?.justification['vulnerable_code_not_present'] }}</option>
                 <option value="vulnerable_code_not_in_execute_path">{{ t.vex?.justification['vulnerable_code_not_in_execute_path'] }}</option>
                 <option value="vulnerable_code_cannot_be_controlled_by_adversary">{{ t.vex?.justification['vulnerable_code_cannot_be_controlled_by_adversary'] }}</option>

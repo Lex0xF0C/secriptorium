@@ -284,7 +284,6 @@ const tabs = computed<OutputTab[]>(() => [
     <div class="panel advisory-form-panel">
       <h2>{{ L.ui.h1 }}</h2>
       <p class="hint">{{ L.ui.intro }}</p>
-      <p class="hint">{{ L.ui.intro }}</p>
 
       <div v-if="toastMsg" class="bar toast-bar">
         <span class="status toast-text">{{ toastMsg }}</span>
@@ -294,7 +293,7 @@ const tabs = computed<OutputTab[]>(() => [
         <!-- 状況ステータス -->
         <div>
           <label>{{ L.ui.stl }}</label>
-          <select v-model="status">
+          <select :aria-label="L.ui.stl" v-model="status">
             <option value="normal">{{ L.ui.st0 }}</option>
             <option value="urgent">{{ L.ui.st1 }}</option>
             <option value="attack">{{ L.ui.st2 }}</option>
@@ -306,25 +305,25 @@ const tabs = computed<OutputTab[]>(() => [
         <div>
           <label>{{ L.ui.tl.split('|')[0] }}</label>
           <p class="hint">{{ L.ui.tl.split('|')[1] }}</p>
-          <input type="text" v-model="title" :placeholder="L.ui.tph" />
+          <input :aria-label="L.ui.tl.split('|')[0]" type="text" v-model="title" :placeholder="L.ui.tph" />
         </div>
 
         <!-- CSAF 発行者情報（組織名・URL） -->
         <div class="row">
           <div>
             <label>{{ L.ui.csafPubName }}</label>
-            <input type="text" v-model="publisherName" :placeholder="L.ui.csafPubNamePh" />
+            <input :aria-label="L.ui.csafPubName" type="text" v-model="publisherName" :placeholder="L.ui.csafPubNamePh" />
           </div>
           <div>
             <label>{{ L.ui.csafPubNs }}</label>
-            <input type="url" v-model="publisherNamespace" :placeholder="L.ui.csafPubNsPh" />
+            <input :aria-label="L.ui.csafPubNs" type="url" v-model="publisherNamespace" :placeholder="L.ui.csafPubNsPh" />
           </div>
         </div>
 
         <div>
           <label>{{ L.out.tlpLabel }}</label>
           <p class="hint">{{ L.out.tlpHint }}</p>
-          <select v-model="tlp">
+          <select :aria-label="L.out.tlpLabel" v-model="tlp">
             <option v-for="l in TLP_LABELS" :key="l" :value="l">{{ l }}</option>
           </select>
         </div>
@@ -333,11 +332,11 @@ const tabs = computed<OutputTab[]>(() => [
         <div class="row">
           <div>
             <label>{{ L.ui.aidl.split('|')[0] }}</label>
-            <input type="text" v-model="aid" placeholder="ADV-2026-001" />
+            <input :aria-label="L.ui.aidl.split('|')[0]" type="text" v-model="aid" placeholder="ADV-2026-001" />
           </div>
           <div>
             <label>{{ L.ui.cvel.split('|')[0] }}</label>
-            <input type="text" v-model="cve" placeholder="CVE-2026-1234" />
+            <input :aria-label="L.ui.cvel.split('|')[0]" type="text" v-model="cve" placeholder="CVE-2026-1234" />
           </div>
         </div>
 
@@ -345,11 +344,11 @@ const tabs = computed<OutputTab[]>(() => [
         <div class="row">
           <div>
             <label>{{ L.ui.publ }}</label>
-            <input type="date" v-model="pub" />
+            <input :aria-label="L.ui.publ" type="date" v-model="pub" />
           </div>
           <div>
             <label>{{ L.ui.updl.split('|')[0] }}</label>
-            <input type="date" v-model="upd" />
+            <input :aria-label="L.ui.updl.split('|')[0]" type="date" v-model="upd" />
           </div>
         </div>
 
@@ -368,14 +367,14 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="summary" rows="3" :placeholder="L.ui.sumph"></textarea>
+          <textarea :aria-label="L.ui.suml.split('|')[0]" v-model="summary" rows="3" :placeholder="L.ui.sumph"></textarea>
         </div>
 
         <!-- 影響を受ける製品 -->
         <div>
           <label>{{ L.ui.prodl.split('|')[0] }}</label>
           <div v-for="(p, index) in prods" :key="index" class="prod">
-            <input type="text" v-model="p.name" :placeholder="L.ui.pn" />
+            <input :aria-label="L.ui.prodl.split('|')[0]" type="text" v-model="p.name" :placeholder="L.ui.pn" />
             <input type="text" v-model="p.ver" :placeholder="L.ui.pv" />
             <button type="button" @click="removeProd(index)">{{ L.ui.pdel }}</button>
           </div>
@@ -397,14 +396,14 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="versioncheck" rows="2" :placeholder="L.ui.versionCheckPh"></textarea>
+          <textarea :aria-label="L.ui.vcl" v-model="versioncheck" rows="2" :placeholder="L.ui.versionCheckPh"></textarea>
         </div>
 
         <!-- 脆弱性の種類（CWE選択連動） -->
         <div>
           <label>{{ L.ui.cwel.split('|')[0] }}</label>
           <p class="hint">{{ L.ui.cwel.split('|')[1] }}</p>
-          <select v-model="cwe" @change="handleCweChange">
+          <select :aria-label="L.ui.cwel.split('|')[0]" v-model="cwe" @change="handleCweChange">
             <option value="">{{ L.ui.cweSelectPrompt }}</option>
             <option :value="CWE_OTHER">{{ L.ui.cweo }}</option>
             <option :value="L.unk">{{ L.unk }}</option>
@@ -414,19 +413,19 @@ const tabs = computed<OutputTab[]>(() => [
 
         <div v-if="cwe">
           <label>{{ L.out.cweVerLabel }}</label>
-          <input type="text" v-model="cweVersion" :placeholder="L.out.cweVerPh" />
+          <input :aria-label="L.out.cweVerLabel" type="text" v-model="cweVersion" :placeholder="L.out.cweVerPh" />
         </div>
 
         <div v-if="cwe === CWE_OTHER">
           <label>{{ L.ui.cweol.split('|')[0] }}</label>
           <p class="hint">{{ L.ui.cweol.split('|')[1] }}</p>
-          <input type="text" v-model="cweOther" :placeholder="L.ui.cweoph" />
+          <input :aria-label="L.ui.cweol.split('|')[0]" type="text" v-model="cweOther" :placeholder="L.ui.cweoph" />
         </div>
 
         <div v-if="cwe === L.unk">
           <label>{{ L.ui.cwenl.split('|')[0] }}</label>
           <p class="hint">{{ L.ui.cwenl.split('|')[1] }}</p>
-          <input type="text" v-model="cwenote" :placeholder="L.ui.cwenph" />
+          <input :aria-label="L.ui.cwenl.split('|')[0]" type="text" v-model="cwenote" :placeholder="L.ui.cwenph" />
         </div>
 
         <!-- 脆弱性の説明（Description） + プリセットボタン -->
@@ -444,7 +443,7 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="desc" rows="4" :placeholder="L.ui.descPh"></textarea>
+          <textarea :aria-label="L.ui.descl.split('|')[0]" v-model="desc" rows="4" :placeholder="L.ui.descPh"></textarea>
         </div>
 
         <!-- 脅威（Impact） + プリセットボタン -->
@@ -462,23 +461,23 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="impact" rows="3" :placeholder="L.ui.impactPh"></textarea>
+          <textarea :aria-label="L.ui.impl.split('|')[0]" v-model="impact" rows="3" :placeholder="L.ui.impactPh"></textarea>
         </div>
 
         <!-- CVSS 基本スコア & ベクター -->
         <div class="row">
           <div>
             <label>{{ L.ui.scorel }}</label>
-            <input type="text" v-model="score" placeholder="6.5" />
+            <input :aria-label="L.ui.scorel" type="text" v-model="score" placeholder="6.5" />
           </div>
           <div>
             <label>{{ L.ui.sevl }}</label>
-            <input type="text" :value="calculatedSev ? L.sev[calculatedSev] : ''" disabled :placeholder="L.ui.autoSevPh" />
+            <input :aria-label="L.ui.sevl" type="text" :value="calculatedSev ? L.sev[calculatedSev] : ''" disabled :placeholder="L.ui.autoSevPh" />
           </div>
         </div>
         <div>
           <label>{{ L.ui.vecl }}</label>
-          <input type="text" v-model="vector" placeholder="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" />
+          <input :aria-label="L.ui.vecl" type="text" v-model="vector" placeholder="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" />
         </div>
 
         <!-- CVSS計算ピッカー -->
@@ -502,7 +501,7 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="fix" rows="3" :placeholder="L.ui.fixPh"></textarea>
+          <textarea :aria-label="L.ui.fixl.split('|')[0]" v-model="fix" rows="3" :placeholder="L.ui.fixPh"></textarea>
         </div>
 
         <!-- 回避策 + プリセット -->
@@ -520,13 +519,13 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="work" rows="2" :placeholder="L.ui.workPh"></textarea>
+          <textarea :aria-label="L.ui.workl.split('|')[0]" v-model="work" rows="2" :placeholder="L.ui.workPh"></textarea>
         </div>
 
         <!-- 関連情報 -->
         <div>
           <label>{{ L.ui.refl }}</label>
-          <textarea v-model="refs" rows="2" placeholder="https://..."></textarea>
+          <textarea :aria-label="L.ui.refl" v-model="refs" rows="2" placeholder="https://..."></textarea>
         </div>
 
         <!-- 謝辞 + プリセット -->
@@ -544,7 +543,7 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <input type="text" v-model="credit" :placeholder="L.ui.creditPh" />
+          <input :aria-label="L.ui.credl.split('|')[0]" type="text" v-model="credit" :placeholder="L.ui.creditPh" />
         </div>
 
         <!-- 連絡先 + プリセット -->
@@ -562,7 +561,7 @@ const tabs = computed<OutputTab[]>(() => [
               </button>
             </div>
           </div>
-          <textarea v-model="contact" rows="2" :placeholder="L.ui.contactPh"></textarea>
+          <textarea :aria-label="L.ui.contl" v-model="contact" rows="2" :placeholder="L.ui.contactPh"></textarea>
         </div>
       </form>
     </div>

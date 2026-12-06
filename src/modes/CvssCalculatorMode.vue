@@ -352,11 +352,11 @@ const tabs = computed<OutputTab[]>(() => [
   background: var(--line);
   color: var(--ink);
 }
-.score-tower[data-severity="CRITICAL"] .score-badge { background: #8B0000; color: #fff; }
-.score-tower[data-severity="HIGH"] .score-badge { background: #D2691E; color: #fff; }
-.score-tower[data-severity="MEDIUM"] .score-badge { background: #DAA520; color: #1c2733; }
-.score-tower[data-severity="LOW"] .score-badge { background: #2E8B57; color: #fff; }
-.score-tower[data-severity="NONE"] .score-badge { background: var(--sub); color: #fff; }
+.score-tower[data-severity="CRITICAL"] .score-badge { background: var(--sev-critical); color: var(--sev-critical-ink); }
+.score-tower[data-severity="HIGH"] .score-badge { background: var(--sev-high); color: var(--sev-high-ink); }
+.score-tower[data-severity="MEDIUM"] .score-badge { background: var(--sev-medium); color: var(--sev-medium-ink); }
+.score-tower[data-severity="LOW"] .score-badge { background: var(--sev-low); color: var(--sev-low-ink); }
+.score-tower[data-severity="NONE"] .score-badge { background: var(--sev-none); color: var(--sev-none-ink); }
 
 .preset-section {
   margin-top: 14px;

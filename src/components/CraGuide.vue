@@ -150,7 +150,7 @@ const selectMode = (key: ModeKey) => {
 }
 .cra-badge {
   font-size: 0.72rem;
-  background: rgba(76, 184, 203, 0.15);
+  background: transparent;
   color: var(--accent);
   border: 1px solid var(--accent);
   padding: 2px 6px;

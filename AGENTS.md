@@ -33,7 +33,9 @@ AI agents modifying this repository **MUST** follow the rules below.
 - `src/components/OutputPanel.vue` – shared output panel. Modes pass `OutputTab[]` (`src/lib/output.ts`); do not duplicate copy/save logic.
 - `src/lib/` – pure TypeScript logic with **no Vue imports** (`cvss.ts`: CVSS v3.x calculation and metric texts; `cvss4.ts` / `cvss4-data.ts`: CVSS v4.0 base score (third-party port, see THIRD_PARTY_NOTICES.md); `advisory.ts`: form types and Markdown/CSAF generation (the CSAF code feeds the experimental CSAF tab); `i18n.ts` / `i18n-en.ts`: language switching and English texts; `cvd-process.ts`, `sbd-attestation.ts`, `gna.ts`: generators for those modes; `modes.ts`: shared `ModeKey`; `i18n-ja.ts`: Japanese texts, presets and CWE samples for advisory mode; `sbom.ts`: SBOM/VEX types, paste parsing, PURL, CycloneDX generation, checks, demo data; `spdx.ts`: SPDX 3.0.1 JSON-LD generation and notes; `csaf-check.ts`: CSAF structural self-checks; `vex.ts`: CSAF 2.1 VEX types, paste parsing, JSON generation, warnings; `security-txt.ts`: security.txt text generation; `cvd-policy.ts`: CVD policy Markdown generation; `output.ts`: output tab type). Keep it testable in isolation.
 - `src/components/CvssPicker.vue` – metric picker bound to a vector string via `v-model`.
-- `src/style.css` – global styles with CSS variables and light/dark support.
+- `src/styles/tokens.css` – the only place for colours, type and spacing variables (light/dark). Hex colours elsewhere fail `tests/ui-rules.test.ts`.
+- `src/style.css` – global styles that use the tokens.
+- `docs/STYLE.md` – style guide (read before changing UI); `docs/ux-baseline.md` – accessibility baseline.
 - `vite.config.ts` derives `base` from `GITHUB_REPOSITORY`; do not hard-code the repository name.
 
 ## 5. Input Handling & Output Policy

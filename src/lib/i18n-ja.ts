@@ -18,6 +18,8 @@ export interface AdvisoryI18n {
   cvssUi: Record<string, string>;
   out: Record<string, string>;
   vex: {
+    statusAria: string
+    justAria: string
     metadataLegend: string;
     importedToast: string;
     title: string;
@@ -347,6 +349,8 @@ export const I18N_JA: AdvisoryI18n = {
   },
   "vex": {
     "importedToast": "{n} 件の製品ステータスをインポートしました",
+    "statusAria": "製品ステータス",
+    "justAria": "根拠区分",
     "metadataLegend": "VEX 文書メタデータ",
     "title": "製品ポートフォリオ VEX 作成",
     "intro": "特定CVEに対する自社製品群の影響調査ステータスを CSAF 2.1 VEX 形式で一括出力します。",

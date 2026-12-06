@@ -1,17 +1,4 @@
-:root {
-  /* Calm, classic desktop look: neutral greys, flat navy accent, square corners. */
-  --bg: #f0f0f0; --panel: #ffffff; --ink: #1a1a1a; --sub: #555555; --line: #a9a9a9;
-  --accent: #1f3f6e; --accent-ink: #ffffff; --warn: #9c2a10;
-  --ctl: #e6e6e6; --ctl-hi: #f7f7f7; --field: #ffffff;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #2b2b2b; --panel: #333333; --ink: #ececec; --sub: #b0b0b0; --line: #5a5a5a;
-    --accent: #7aa7de; --accent-ink: #101820; --warn: #ff9b80;
-    --ctl: #444444; --ctl-hi: #4f4f4f; --field: #262626;
-  }
-}
+/* Global styles. Colours, type scale and spacing come from styles/tokens.css. */
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);

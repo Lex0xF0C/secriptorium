@@ -242,6 +242,8 @@ export const I18N_EN: AdvisoryI18n = {
   },
   "vex": {
     "importedToast": "Imported {n} items",
+    "statusAria": "Product status",
+    "justAria": "Justification",
     "metadataLegend": "VEX Metadata",
     "title": "Product Portfolio VEX Generator",
     "intro": "Export vulnerability investigation status across your product portfolio in CSAF 2.1 VEX format.",

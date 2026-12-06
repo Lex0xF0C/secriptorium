@@ -1,0 +1,41 @@
+/*
+ * Design tokens for Secriptorium. Every colour, size and spacing value used by a screen comes from here
+ * (see docs/STYLE.md). Components must not contain hex colours or one-off sizes.
+ * The look is calm and classic: neutral greys, one flat navy accent, square-ish 2 px corners, no shadows.
+ */
+:root {
+  /* Colour: surfaces and text */
+  --bg: #f0f0f0; --panel: #ffffff; --ink: #1a1a1a; --sub: #555555; --line: #a9a9a9;
+  --accent: #1f3f6e; --accent-ink: #ffffff; --warn: #9c2a10;
+  --ctl: #e6e6e6; --ctl-hi: #f7f7f7; --field: #ffffff;
+
+  /* Colour: severity scale (CVSS qualitative ratings). Always shown together with the rating word. */
+  --sev-critical: #8b0000; --sev-critical-ink: #ffffff;
+  --sev-high: #a0501a; --sev-high-ink: #ffffff;
+  --sev-medium: #8a6a00; --sev-medium-ink: #ffffff;
+  --sev-low: #276b45; --sev-low-ink: #ffffff;
+  --sev-none: #555555; --sev-none-ink: #ffffff;
+
+  /* Type scale (base 14 px) */
+  --fs-xs: 0.78rem; --fs-sm: 0.85rem; --fs-md: 0.88rem; --fs-base: 1rem; --fs-lg: 1.2rem;
+
+  /* Spacing (4 px grid) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+
+  /* Shape */
+  --radius: 2px;
+
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #2b2b2b; --panel: #333333; --ink: #ececec; --sub: #b0b0b0; --line: #5a5a5a;
+    --accent: #7aa7de; --accent-ink: #101820; --warn: #ff9b80;
+    --ctl: #444444; --ctl-hi: #4f4f4f; --field: #262626;
+    --sev-critical: #ff8a80; --sev-critical-ink: #1a1a1a;
+    --sev-high: #ffb074; --sev-high-ink: #1a1a1a;
+    --sev-medium: #f0cf65; --sev-medium-ink: #1a1a1a;
+    --sev-low: #7fd1a0; --sev-low-ink: #1a1a1a;
+    --sev-none: #b0b0b0; --sev-none-ink: #1a1a1a;
+  }
+}

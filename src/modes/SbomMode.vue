@@ -441,7 +441,7 @@ const tabs = computed<OutputTab[]>(() => [
 .tsv-details { margin-top: 10px; }
 .tsv-btn { margin-top: 4px; }
 .tsv-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.hint { font-size: 0.85rem; opacity: 0.8; margin: 6px 0; }
+.hint { font-size: 0.85rem; color: var(--sub); margin: 6px 0; }
 .check-list { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
 .check-list li { margin-bottom: 4px; }
 .check-list li.ng { color: var(--warn); font-weight: 600; }
