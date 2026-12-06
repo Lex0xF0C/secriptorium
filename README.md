@@ -134,6 +134,7 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 | `src/lib/cvd-policy.ts` | CVD policy Markdown generation |
 | `src/lib/i18n-ja.ts` | Japanese UI text, presets and CWE samples for advisory mode |
 | `src/lib/output.ts` | Type definition for OutputPanel |
+| `src/lib/table.ts` | Pasted-table reading: delimiter detection (tab, semicolon, comma), BOM, quotes, Excel CSV |
 | `src/styles/tokens.css` | Design tokens (colours, type, spacing; light and dark) |
 | `src/style.css` | Global styles (dark mode and responsive) |
 | `docs/STYLE.md` | Style guide |

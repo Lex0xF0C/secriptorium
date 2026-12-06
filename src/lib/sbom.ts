@@ -10,6 +10,7 @@
 // - 入力にない値を、勝手に補わない（バージョンが空なら空のまま。チェックで知らせる）。
 
 import pkg from '../../package.json'
+import { readTable, type Delimiter } from './table'
 import {
   type HashAlg, type GenerationContext, type GapField, type GapKind,
   CDX_PHASE, GAP_FIELDS, checkHash, normalizeHashAlg, resolveLicense, isHashAlg,
@@ -192,31 +193,7 @@ export function newStatement(p: Partial<VexStatement> = {}): VexStatement {
 
 // ---- 貼り付けの解析（Excel の TSV、または CSV） ---------------------------
 
-/** 引用符つきの項目（Excel が、タブや改行を含む項目に付ける）に対応した、区切り文字の解析。 */
-function parseDelimited(text: string, delim: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let inQuote = false
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]
-    if (inQuote) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++ } else inQuote = false
-      } else cell += ch
-    } else if (ch === '"' && cell === '') inQuote = true
-    else if (ch === delim) { row.push(cell); cell = '' }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++
-      row.push(cell); rows.push(row); row = []; cell = ''
-    } else cell += ch
-  }
-  row.push(cell)
-  rows.push(row)
-  return rows
-}
-
-type Field = 'name' | 'version' | 'supplier' | 'ecosystem' | 'type' | 'license' | 'hashAlg' | 'hash' | 'cpe' | 'direct'
+export type Field = 'name' | 'version' | 'supplier' | 'ecosystem' | 'type' | 'license' | 'hashAlg' | 'hash' | 'cpe' | 'direct'
 const HEADERS: Record<Field, string[]> = {
   name: ['name', 'component', 'component name', 'コンポーネント', 'コンポーネント名', '部品', '部品名', '名称', '名前', 'ライブラリ'],
   version: ['version', 'ver', 'バージョン'],
@@ -229,6 +206,7 @@ const HEADERS: Record<Field, string[]> = {
   cpe: ['cpe'],
   direct: ['direct', 'direct dependency', '直接依存', '直接'],
 }
+export const COMPONENT_FIELDS = Object.keys(HEADERS) as Field[]
 const DEFAULT_ORDER: Field[] = ['name', 'version', 'supplier', 'ecosystem', 'type', 'license', 'hashAlg', 'hash', 'cpe', 'direct']
 
 function detectHeader(cells: string[]): Field[] | null {
@@ -288,7 +266,36 @@ export interface ParseResult {
  * 列の順は「名前、バージョン、サプライヤー、エコシステム、種別」（後ろの列は省略可）。
  * 1行目が見出し（日本語・英語）なら、見出しの並びに従う。タブ区切りがなければ、カンマ区切りとして読む。
  */
-export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
+export interface ColumnOptions {
+  /** One entry per column: the field it holds, or '' to ignore the column. */
+  mapping?: (Field | '')[]
+  /** Whether the first row is a header row (skipped). */
+  hasHeader?: boolean
+  delimiter?: Delimiter
+}
+
+export interface TableInspection<F extends string> {
+  delimiter: Delimiter
+  hasHeader: boolean
+  mapping: F[]
+  columns: number
+  /** The first rows as read (header row included when present). */
+  preview: string[][]
+  rowCount: number
+}
+
+/** What the importer will do with pasted text: delimiter, header row, column order. For the mapping preview. */
+export function inspectComponents(raw: string): TableInspection<Field> {
+  const text = raw.slice(0, LIMITS.maxChars)
+  const { delimiter, rows } = readTable(text)
+  const h = rows.length ? detectHeader(rows[0].map(clean)) : null
+  const columns = rows.reduce((m, r) => Math.max(m, r.length), 0)
+  const mapping = (h ?? DEFAULT_ORDER).slice(0, columns)
+  while (mapping.length < columns) mapping.push('' as Field)
+  return { delimiter, hasHeader: !!h, mapping, columns, preview: rows.slice(0, 6), rowCount: rows.length - (h ? 1 : 0) }
+}
+
+export function parseComponents(raw: string, lang: Lang = 'ja', opts: ColumnOptions = {}): ParseResult {
   const X = PARSE_TEXT[lang]
   const warnings: string[] = []
   let text = raw
@@ -296,13 +303,13 @@ export function parseComponents(raw: string, lang: Lang = 'ja'): ParseResult {
     text = text.slice(0, LIMITS.maxChars)
     warnings.push(X.tooLong(LIMITS.maxChars))
   }
-  const delim = text.includes('\t') ? '\t' : ','
-  const rows = parseDelimited(text, delim)
-    .map((r) => r.map(clean))
-    .filter((r) => r.some((c) => c !== '') && !r[0].startsWith('#'))
+  const rows = readTable(text, opts.delimiter).rows.map((r) => r.map(clean))
 
   let order = DEFAULT_ORDER as Field[]
-  if (rows.length) {
+  if (opts.mapping) {
+    order = opts.mapping as Field[]
+    if (opts.hasHeader) rows.shift()
+  } else if (rows.length) {
     const h = detectHeader(rows[0])
     if (h) { order = h; rows.shift() }
   }
@@ -395,8 +402,7 @@ const DEP_TEXT = {
 export function applyDependencies(raw: string, components: SbomComponent[], lang: Lang = 'ja'): DependencyParseResult {
   const X = DEP_TEXT[lang]
   const text = raw.slice(0, LIMITS.maxChars)
-  const delim = text.includes('\t') ? '\t' : ','
-  const rows = parseDelimited(text, delim).map((r) => r.map(clean)).filter((r) => r.some((c) => c !== '') && !r[0].startsWith('#'))
+  const rows = readTable(text).rows.map((r) => r.map(clean))
   const find = (name: string, version: string) => {
     const n = name.normalize('NFKC').toLowerCase(); const v = norm(version).toLowerCase()
     const cands = components.filter((c) => c.name.normalize('NFKC').toLowerCase() === n)
@@ -757,8 +763,7 @@ export function parseStatements(raw: string, components: SbomComponent[], lang: 
   const warnings: string[] = []
   let text = raw
   if (text.length > LIMITS.maxChars) { text = text.slice(0, LIMITS.maxChars); warnings.push(X.tooLong(LIMITS.maxChars)) }
-  const delim = text.includes('\t') ? '\t' : ','
-  const rows = parseDelimited(text, delim).map((r) => r.map(clean)).filter((r) => r.some((c) => c !== '') && !r[0].startsWith('#'))
+  const rows = readTable(text).rows.map((r) => r.map(clean))
 
   let order: StmtField[] = STMT_DEFAULT_ORDER
   if (rows.length) {

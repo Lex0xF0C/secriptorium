@@ -1,6 +1,6 @@
 <!-- src/modes/VexMode.vue -->
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from '../lib/i18n'
 import { csafChecks } from '../lib/csaf-check'
 import { TLP_LABELS } from '../lib/advisory'
@@ -8,10 +8,17 @@ import {
   type VexForm,
   defaultVexForm,
   parseVexProducts,
+  inspectVexProducts,
+  vexTemplateTsv,
+  VEX_FIELDS,
+  type VexField,
   buildCsafVex,
   vexWarnings
 } from '../lib/vex'
 import OutputPanel from '../components/OutputPanel.vue'
+import ColumnMapper from '../components/ColumnMapper.vue'
+import { downloadText } from '../lib/output'
+import { tsvToExcelCsv } from '../lib/table'
 import type { OutputTab } from '../lib/output'
 
 const { lang, t } = useI18n()
@@ -45,9 +52,19 @@ const removeProduct = (idx: number) => {
 
 const importWarnings = ref<string[]>([])
 
+const inspection = computed(() => (pasteText.value.trim() ? inspectVexProducts(pasteText.value) : null))
+const colMap = ref<string[]>([])
+const colHeader = ref(false)
+watch(inspection, (i) => {
+  if (i) { colMap.value = [...i.mapping]; colHeader.value = i.hasHeader }
+})
+const canImport = computed(() => !!inspection.value && colMap.value.includes('name'))
+
 const importTsv = (replace = false) => {
-  if (!pasteText.value.trim()) return
-  const { products, warnings: pw } = parseVexProducts(pasteText.value, lang.value)
+  if (!pasteText.value.trim() || !canImport.value) return
+  const { products, warnings: pw } = parseVexProducts(pasteText.value, lang.value, {
+    mapping: colMap.value as VexField[], hasHeader: colHeader.value, delimiter: inspection.value!.delimiter,
+  })
   importWarnings.value = pw
   if (products.length === 0) return
   if (replace) form.value.products = products.map((p, i) => ({ ...p, id: p.id || String(i + 1) }))
@@ -160,11 +177,23 @@ const tabs = computed<OutputTab[]>(() => [
         <div v-else class="paste-mode-wrap">
           <p class="hint">{{ t.vex?.pasteGuideIntro }}</p>
           <textarea v-model="pasteText" rows="5" :placeholder="t.vex?.pastePh"></textarea>
-          <button type="button" class="primary btn-import" @click="importTsv(false)">
+          <ColumnMapper
+            v-if="inspection"
+            v-model:mapping="colMap"
+            v-model:has-header="colHeader"
+            :delimiter="inspection.delimiter"
+            :preview="inspection.preview"
+            :fields="VEX_FIELDS"
+            :row-count="inspection.rowCount"
+          />
+          <button type="button" class="primary btn-import" :disabled="!canImport" @click="importTsv(false)">
             {{ t.vex?.btnImportAppend }}
           </button>
-          <button type="button" class="btn-import" @click="importTsv(true)">
+          <button type="button" class="btn-import" :disabled="!canImport" @click="importTsv(true)">
             {{ t.vex?.btnImportReplace }}
+          </button>
+          <button type="button" class="btn-import" @click="downloadText('vex-products-template.csv', tsvToExcelCsv(vexTemplateTsv(lang)), 'text/csv;charset=utf-8')">
+            {{ t.out.downloadCsv }}
           </button>
           <ul v-if="importWarnings.length" class="import-warnings">
             <li v-for="(w, i) in importWarnings" :key="i">{{ w }}</li>

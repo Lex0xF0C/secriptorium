@@ -1,5 +1,6 @@
 import { cveList, cveOk } from './advisory'
 import { I18N_JA } from './i18n-ja'
+import { readTable, type Delimiter } from './table'
 
 export type VexStatus = 'known_not_affected' | 'known_affected' | 'fixed' | 'under_investigation'
 export type VexProductStatus = VexStatus
@@ -68,7 +69,7 @@ const VEX_TEXT = {
     cve: '対象CVE番号（CVE-YYYY-NNNN 形式）', trackingId: '管理番号（tracking.id）', pubName: '発行者名',
     pubUrl: '発行者のURL（https:// で始まる）', published: '公開日', product: '対象製品とバージョン', summary: '概要',
     noJust: (n: number) => `「影響なし」なのに理由（justification）がない製品：${n} 件`,
-    noRows: '有効な製品データが検出できませんでした。タブ区切り（TSV）形式になっているか確認してください。',
+    noRows: '有効な製品データが検出できませんでした。列の割り当てを確認し、タブ・セミコロン・カンマのいずれかで区切られているか確認してください。',
     badStatus: (n: number) => `状態として読み取れない値が ${n} 行あり、「調査中」にしました。`,
     noJustRows: (n: number) => `「影響なし」で理由が読み取れない行が ${n} 行あります（理由は補っていません。確認してください）。`,
   },
@@ -76,7 +77,7 @@ const VEX_TEXT = {
     cve: 'Target CVE ID (format: CVE-YYYY-NNNN)', trackingId: 'Advisory ID (tracking.id)', pubName: 'Publisher name',
     pubUrl: 'Publisher URL (must start with https://)', published: 'Publication date', product: 'Target product and version', summary: 'Summary',
     noJust: (n: number) => `Products marked "not affected" without a justification: ${n}`,
-    noRows: 'No valid product rows were found. Check that the data is tab-separated (TSV).',
+    noRows: 'No valid product rows were found. Check the column mapping and that the data is separated by tabs, semicolons or commas.',
     badStatus: (n: number) => `${n} row(s) had a status that could not be read; set to "under investigation".`,
     noJustRows: (n: number) => `${n} "not affected" row(s) have no readable justification (none was filled in; please check).`,
   },
@@ -100,28 +101,74 @@ export function vexWarnings(f: VexForm, lang: 'ja' | 'en' = 'ja'): string[] {
   return w
 }
 
-/** Excel / スプレッドシートからの TSV パース */
-export function parseVexProducts(text: string, lang: 'ja' | 'en' = 'ja'): { products: VexProduct[]; warnings: string[] } {
+export type VexField = 'name' | 'version' | 'status' | 'justification' | 'detail'
+export const VEX_FIELDS: VexField[] = ['name', 'version', 'status', 'justification', 'detail']
+const VEX_HEADERS: Record<VexField, string[]> = {
+  name: ['product', 'product name', 'name', 'component', '製品', '製品名', 'プロダクト', '名称', '名前'],
+  version: ['version', 'ver', 'バージョン'],
+  status: ['status', 'state', 'ステータス', '状態', '影響'],
+  justification: ['justification', 'reason', 'rationale', '理由', '影響なし理由', '根拠'],
+  detail: ['detail', 'details', 'note', 'notes', 'comment', '詳細', '補足', '補足メモ', 'メモ', '備考'],
+}
+
+function detectVexHeader(cells: string[]): VexField[] | null {
+  const map: VexField[] = []
+  let hits = 0
+  for (const c of cells) {
+    const key = c.normalize('NFKC').toLowerCase().trim()
+    const f = VEX_FIELDS.find((k) => VEX_HEADERS[k].includes(key))
+    if (f) hits++
+    map.push((f ?? '') as VexField)
+  }
+  return map.includes('name') && hits >= 2 ? map : null
+}
+
+export interface VexColumnOptions {
+  mapping?: VexField[]
+  hasHeader?: boolean
+  delimiter?: Delimiter
+}
+
+/** What the importer will do with pasted text (delimiter, header row, column order), for the mapping preview. */
+export function inspectVexProducts(text: string) {
+  const { delimiter, rows } = readTable(text)
+  const h = rows.length ? detectVexHeader(rows[0]) : null
+  const columns = rows.reduce((m, r) => Math.max(m, r.length), 0)
+  const mapping: VexField[] = [...(h ?? VEX_FIELDS)].slice(0, columns)
+  while (mapping.length < columns) mapping.push('' as VexField)
+  return { delimiter, hasHeader: !!h, mapping, columns, preview: rows.slice(0, 6), rowCount: rows.length - (h ? 1 : 0) }
+}
+
+/** Parse a table pasted from Excel (tab, semicolon or comma separated; quotes and a BOM are handled). */
+export function parseVexProducts(text: string, lang: 'ja' | 'en' = 'ja', opts: VexColumnOptions = {}): { products: VexProduct[]; warnings: string[] } {
   const X = VEX_TEXT[lang]
-  const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const rows = readTable(text, opts.delimiter).rows
   const products: VexProduct[] = []
   const warnings: string[] = []
   let badStatus = 0
   let noJustRows = 0
 
-  rawLines.forEach((line, idx) => {
-    if (idx === 0 && /^(製品|プロダクト|Product|Name|名称)\b/i.test(line)) {
-      return
-    }
+  let order: VexField[] = VEX_FIELDS
+  if (opts.mapping) {
+    order = opts.mapping
+    if (opts.hasHeader) rows.shift()
+  } else if (rows.length) {
+    const h = detectVexHeader(rows[0])
+    if (h) { order = h; rows.shift() }
+    else if (/^(製品|プロダクト|Product|Name|名称)\b/i.test(rows[0][0])) rows.shift()
+  }
+  const col = (r: string[], f: VexField) => {
+    const i = order.indexOf(f)
+    return i >= 0 ? (r[i] ?? '') : ''
+  }
 
-    const cols = line.split('\t').map((c) => c.trim())
-    if (cols.length === 0 || !cols[0]) return
-
-    const name = cols[0]
-    const version = cols[1] || ''
-    const rawStatus = cols[2] || ''
-    const rawJust = cols[3] || ''
-    const detail = cols[4] || cols.slice(3).join(' ')
+  for (const cols of rows) {
+    const name = col(cols, 'name')
+    if (!name) continue
+    const version = col(cols, 'version')
+    const rawStatus = col(cols, 'status')
+    const rawJust = col(cols, 'justification')
+    const rawDetail = col(cols, 'detail')
 
     // Order matters: "not affected" must be tested before "affected". Unreadable values are never guessed.
     let status: VexStatus = 'under_investigation'
@@ -156,11 +203,11 @@ export function parseVexProducts(text: string, lang: 'ja' | 'en' = 'ja'): { prod
       status,
       justification,
       actionCategory,
-      detail: cols[4] ? detail : (rawJust && !justification ? rawJust : detail)
+      detail: rawDetail ? rawDetail : (rawJust && !justification ? rawJust : '')
     })
-  })
+  }
 
-  if (products.length === 0 && rawLines.length > 0) {
+  if (products.length === 0 && rows.length > 0) {
     warnings.push(X.noRows)
   }
   if (badStatus) warnings.push(X.badStatus(badStatus))
@@ -332,4 +379,11 @@ export function buildCsafVex(f: VexForm, lang: 'ja' | 'en' = 'ja') {
       references: refs.length ? refs : undefined
     }))
   }
+}
+
+/** A header row and one example row, to paste into Excel. */
+export function vexTemplateTsv(lang: 'ja' | 'en' = 'ja'): string {
+  const head = lang === 'en' ? ['Product', 'Version', 'Status', 'Justification', 'Detail'] : ['製品名', 'バージョン', 'ステータス', '影響なし理由', '補足メモ']
+  const row = ['Example App', '2.1.0', 'not affected', 'vulnerable_code_not_present', '']
+  return [head, row].map((r) => r.join('\t')).join('\n') + '\n'
 }

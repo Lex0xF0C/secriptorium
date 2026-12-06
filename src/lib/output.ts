@@ -10,3 +10,14 @@ export interface OutputTab {
   findings?: { id: string; level: 'mandatory' | 'recommended'; text: string }[] // structural self-check results (CSAF)
   warnings?: string[] // 足りない項目の名前（あれば警告として表示）
 }
+
+/** Save text as a file through the browser. Nothing is sent anywhere. */
+export function downloadText(filename: string, content: string, mime: string): void {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }))
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

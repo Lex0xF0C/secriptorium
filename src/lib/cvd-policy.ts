@@ -86,3 +86,41 @@ export function generateCvdPolicy(data: CvdPolicyForm, lang: 'ja' | 'en' = 'ja')
     '* 本ポリシーは ENISA のガイドラインおよび関連する国際標準に準拠して作成されています。'
   ].join('\n')
 }
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const inline = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>')
+
+/**
+ * Turn the generated Markdown (headings, paragraphs, bullet lists, bold, code) into a standalone HTML page
+ * that can be published as is or opened and edited in Word. Only the syntax the generator itself writes is handled.
+ */
+export function cvdPolicyToHtml(markdown: string, lang: 'ja' | 'en' = 'en'): string {
+  const out: string[] = []
+  let depth = 0
+  const closeLists = (to = 0) => { while (depth > to) { out.push('</ul>'); depth-- } }
+  let title = ''
+  for (const raw of markdown.split(/\r?\n/)) {
+    const line = raw.replace(/\s+$/, '')
+    if (!line.trim()) { closeLists(); continue }
+    const h = /^(#{1,3})\s+(.*)$/.exec(line)
+    if (h) {
+      closeLists()
+      const n = h[1].length
+      if (n === 1 && !title) title = h[2]
+      out.push(`<h${n}>${inline(h[2])}</h${n}>`)
+      continue
+    }
+    const li = /^(\s*)[*-]\s+(.*)$/.exec(line)
+    if (li) {
+      const want = li[1].length >= 2 ? 2 : 1
+      while (depth < want) { out.push('<ul>'); depth++ }
+      closeLists(want)
+      out.push(`<li>${inline(li[2])}</li>`)
+      continue
+    }
+    closeLists()
+    out.push(`<p>${inline(line)}</p>`)
+  }
+  closeLists()
+  return `<!DOCTYPE html>\n<html lang="${lang}">\n<head>\n<meta charset="utf-8">\n<title>${esc(title)}</title>\n<style>body{font-family:Arial,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;line-height:1.6}code{font-family:Consolas,monospace}</style>\n</head>\n<body>\n${out.join('\n')}\n</body>\n</html>\n`
+}

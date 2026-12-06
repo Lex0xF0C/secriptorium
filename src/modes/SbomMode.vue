@@ -1,6 +1,6 @@
 <!-- src/modes/SbomMode.vue -->
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from '../lib/i18n'
 import {
   type SbomForm,
@@ -17,6 +17,9 @@ import {
   defaultForm,
   loadDemoForm,
   parseComponents,
+  inspectComponents,
+  COMPONENT_FIELDS,
+  type Field,
   parseStatements,
   toTsv,
   componentsTemplateTsv,
@@ -34,6 +37,9 @@ import { buildSpdx, spdxChecks, spdxAmbiguities, spdxLimits } from '../lib/spdx'
 import { cisaChecks, cisaAmbiguities, cisaLimits } from '../lib/sbom-cisa'
 import { HASH_ALGS, GENERATION_CONTEXTS, GAP_FIELDS } from '../lib/sbom-elements'
 import OutputPanel from '../components/OutputPanel.vue'
+import ColumnMapper from '../components/ColumnMapper.vue'
+import { downloadText } from '../lib/output'
+import { tsvToExcelCsv } from '../lib/table'
 import type { OutputTab } from '../lib/output'
 
 const { lang, t } = useI18n()
@@ -73,9 +79,19 @@ const removeStmt = (idx: number) => {
 
 const importWarnings = ref<string[]>([])
 
+const inspection = computed(() => (pasteText.value.trim() ? inspectComponents(pasteText.value) : null))
+const colMap = ref<string[]>([])
+const colHeader = ref(false)
+watch(inspection, (i) => {
+  if (i) { colMap.value = [...i.mapping]; colHeader.value = i.hasHeader }
+})
+const canImport = computed(() => !!inspection.value && colMap.value.includes('name'))
+
 const importComps = (replace: boolean) => {
-  if (!pasteText.value.trim()) return
-  const { components, warnings } = parseComponents(pasteText.value, lang.value)
+  if (!pasteText.value.trim() || !canImport.value) return
+  const { components, warnings } = parseComponents(pasteText.value, lang.value, {
+    mapping: colMap.value as Field[], hasHeader: colHeader.value, delimiter: inspection.value!.delimiter,
+  })
   importWarnings.value = warnings
   if (components.length === 0) return
   if (replace) {
@@ -232,10 +248,10 @@ const tabs = computed<OutputTab[]>(() => [
           </div>
           <div class="r2">
             <input type="text" v-model="c.supplier" :placeholder="t.sbomUi.supplierPh" />
-            <select v-model="c.ecosystem">
+            <select v-model="c.ecosystem" :aria-label="t.out.fld_ecosystem">
               <option v-for="e in ECOSYSTEMS" :key="e" :value="e">{{ e }}</option>
             </select>
-            <select v-model="c.type">
+            <select v-model="c.type" :aria-label="t.out.fld_type">
               <option v-for="ct in COMPONENT_TYPES" :key="ct" :value="ct">{{ ct }}</option>
             </select>
           </div>
@@ -281,10 +297,20 @@ const tabs = computed<OutputTab[]>(() => [
           <summary>{{ t.sbomUi.bulkImportSummary }}</summary>
           <p class="hint">{{ t.sbomUi.pasteGuide }}</p>
           <textarea v-model="pasteText" rows="4" :placeholder="t.sbomUi.pasteHeaderPh"></textarea>
+          <ColumnMapper
+            v-if="inspection"
+            v-model:mapping="colMap"
+            v-model:has-header="colHeader"
+            :delimiter="inspection.delimiter"
+            :preview="inspection.preview"
+            :fields="COMPONENT_FIELDS"
+            :row-count="inspection.rowCount"
+          />
           <div class="tsv-actions">
-            <button type="button" class="tsv-btn" @click="importComps(false)">{{ t.vex?.btnImportAppend }}</button>
-            <button type="button" class="tsv-btn" @click="importComps(true)">{{ t.vex?.btnImportReplace }}</button>
+            <button type="button" class="tsv-btn" :disabled="!canImport" @click="importComps(false)">{{ t.vex?.btnImportAppend }}</button>
+            <button type="button" class="tsv-btn" :disabled="!canImport" @click="importComps(true)">{{ t.vex?.btnImportReplace }}</button>
             <button type="button" class="tsv-btn" @click="copyText(componentsTemplateTsv(lang))">{{ t.sbomUi.copyTemplate }}</button>
+            <button type="button" class="tsv-btn" @click="downloadText('sbom-components-template.csv', tsvToExcelCsv(componentsTemplateTsv(lang)), 'text/csv;charset=utf-8')">{{ t.out.downloadCsv }}</button>
             <button type="button" class="tsv-btn" :disabled="form.components.length === 0" @click="copyText(toTsv(form.components, lang))">{{ t.sbomUi.copyTable }}</button>
           </div>
         </details>
@@ -307,7 +333,7 @@ const tabs = computed<OutputTab[]>(() => [
         <div v-for="(s, idx) in form.statements" :key="s.id" class="stmt">
           <div class="r1">
             <input type="text" v-model="s.cve" placeholder="e.g., CVE-2026-1234" />
-            <select v-model="s.componentId">
+            <select v-model="s.componentId" :aria-label="t.out.aria_component">
               <option v-for="c in form.components" :key="c.id" :value="c.id">
                 {{ c.name || '(Unnamed)' }} ({{ c.version || '?' }})
               </option>
@@ -315,12 +341,12 @@ const tabs = computed<OutputTab[]>(() => [
             <button type="button" @click="removeStmt(idx)">{{ t.sbomUi.deleteRow }}</button>
           </div>
           <div class="r2">
-            <select v-model="s.state">
+            <select v-model="s.state" :aria-label="t.out.fld_status">
               <option v-for="st in VEX_STATES" :key="st" :value="st">
                 {{ t.vex?.status[st] || st }}
               </option>
             </select>
-            <select v-if="s.state === 'not_affected'" v-model="s.justification">
+            <select v-if="s.state === 'not_affected'" v-model="s.justification" :aria-label="t.out.fld_justification">
               <option value="">{{ t.sbomUi.selectReason }}</option>
               <option v-for="j in JUSTIFICATIONS" :key="j" :value="j">
                 {{ t.vex?.justification[j] || j }}

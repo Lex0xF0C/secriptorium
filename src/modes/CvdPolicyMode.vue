@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from '../lib/i18n'
-import { generateCvdPolicy, type CvdPolicyForm } from '../lib/cvd-policy'
+import { generateCvdPolicy, cvdPolicyToHtml, type CvdPolicyForm } from '../lib/cvd-policy'
 import OutputPanel from '../components/OutputPanel.vue'
 import type { OutputTab } from '../lib/output'
 
@@ -55,6 +55,14 @@ const tabs = computed<OutputTab[]>(() => [
     content: markdownOutput.value,
     ext: '.md',
     mime: 'text/markdown;charset=utf-8',
+  },
+  {
+    id: 'html',
+    label: t.value.out.htmlTab,
+    content: cvdPolicyToHtml(markdownOutput.value, lang.value),
+    ext: '.html',
+    mime: 'text/html;charset=utf-8',
+    note: t.value.out.htmlNote,
   }
 ])
 </script>
