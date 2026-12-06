@@ -148,6 +148,8 @@ The `base` path in `vite.config.ts` is derived from the repository name, so rena
 - No JSON import
 - Vue is the single runtime dependency
 
+For developers: CI runs the type check and tests on every push, and validates the generated CycloneDX 1.6, CSAF 2.1 and SPDX 3.0.1 samples against official schemas and models (dev-only tools; see `docs/OUTPUT-ASSURANCE.md` for what this does and does not prove).
+
 Please report any bugs or vulnerability issues via GitHub Issues.
 
 ---
@@ -242,7 +244,7 @@ CVSS は FIRST.Org, Inc. が所有・管理する規格です（条件のもと�
 
 Vite + Vue 3 + TypeScript で構築されています。ビルドと GitHub Pages へのデプロイは GitHub Actions が自動で行います（`.github/workflows/deploy.yml`）。
 
-開発者向け: `npm run typecheck`（型チェック）と `npm test`（vitest）は、push のたびに Actions で実行されます。
+開発者向け: 出力の公式スキーマ検証は `docs/OUTPUT-ASSURANCE.md` を参照してください。`npm run typecheck`（型チェック）と `npm test`（vitest）は、push のたびに Actions で実行されます。
 
 1. リポジトリの Settings → Pages で、Source を「GitHub Actions」に設定します。
 2. `main` ブランチに push すると、自動でビルドとデプロイが実行されます。

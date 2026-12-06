@@ -29,8 +29,20 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # Writes sample outputs to golden-out/ and validates CycloneDX and CSAF against official sources
       - name: Test
         run: npm test
+
+      # SPDX 3.0.1 samples are checked with the official SPDX Python model (dev-only; not part of the site)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate SPDX 3.0.1 samples
+        run: |
+          pip install spdx-python-model==0.0.6
+          python tests/validate_spdx.py golden-out/*.spdx3.json
 
       - name: Build
         run: npm run build

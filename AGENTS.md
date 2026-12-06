@@ -17,7 +17,7 @@ AI agents modifying this repository **MUST** follow the rules below.
 
 - **Client-side only:** all input and processing stay in the user's browser. Never send data to any server. No `fetch`/XHR/WebSocket to external hosts.
 - **Static hosting:** deployed to GitHub Pages. No backend, no database. No persistent storage (`localStorage` etc.) unless explicitly requested.
-- **Minimal dependencies:** runtime dependency is `vue` only. Build tooling: `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `@types/node`; tests: `vitest` (`npm test`, files in `tests/`; the maintainer approved adding it). Do not add other packages (UI kits, markdown renderers, state libraries, etc.) without explicit approval.
+- **Minimal dependencies:** runtime dependency is `vue` only. Build tooling: `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `@types/node`; tests: `vitest` (`npm test`, files in `tests/`; the maintainer approved adding it). Dev-only validators (maintainer-approved): `ajv`, `ajv-formats`, `@cyclonedx/cyclonedx-library` (schemas), `@secvisogram/csaf-validator-lib`, and Python `spdx-python-model` in CI; see `docs/OUTPUT-ASSURANCE.md`. A new output format needs a schema or model check there. Do not add other packages (UI kits, markdown renderers, state libraries, etc.) without explicit approval.
 - **No JSON/file import** features that parse user-supplied files, unless explicitly requested (and then with strict validation).
 
 ## 3. Strict Security Rules
